@@ -1,0 +1,20 @@
+#!/bin/sh
+cat <<'HELP'
+Rise OS - Available Commands:
+
+File System:
+  ls, cd, pwd, cat, mkdir, touch, rm, cp, mv
+
+System:
+  uname, free, df, ps, top, kill
+
+Text:
+  echo, grep, less, head, tail, wc
+
+Network:
+  wget, ping (if enabled)
+
+Editors:
+  vi, nano (if available)
+
+HELP

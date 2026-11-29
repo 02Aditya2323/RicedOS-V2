@@ -1,0 +1,29 @@
+#!/bin/busybox sh
+# Overlay the kernel's embedded Buildroot /init, retaining its static BusyBox.
+set -u
+fail() {
+    echo "RISE_BOOT_ERROR: $*"
+    exec /bin/busybox sh
+}
+/bin/busybox mount -t devtmpfs devtmpfs /dev
+exec </dev/ttyS0 >/dev/ttyS0 2>&1
+echo 'Rise OS: mounting Debian over virtio-9p...'
+/bin/busybox mkdir -p /proc /sys /newroot
+/bin/busybox mount -t proc proc /proc
+/bin/busybox mount -t sysfs sysfs /sys
+/bin/busybox mount -t 9p -o trans=virtio,version=9p2000.L,cache=none host9p /newroot || fail 'Cannot mount host9p'
+test -x /newroot/sbin/rise-init || fail 'Debian /sbin/rise-init is missing'
+# The Debian image has no procps (ps, top, free). Keep a copy of this static
+# BusyBox in the shared root; the RicedOS agent links only the tools Debian lacks.
+if [ ! -x /newroot/usr/lib/ricedos/busybox ] || [ ! -e /newroot/usr/lib/ricedos/uclibc/.done ]; then
+    /bin/busybox mkdir -p /newroot/usr/lib/ricedos/uclibc &&
+    /bin/busybox cp -a /lib/. /newroot/usr/lib/ricedos/uclibc/ &&
+    /bin/busybox touch /newroot/usr/lib/ricedos/uclibc/.done &&
+    /bin/busybox cp /bin/busybox /newroot/usr/lib/ricedos/busybox.new &&
+    /bin/busybox chmod 755 /newroot/usr/lib/ricedos/busybox.new &&
+    /bin/busybox mv /newroot/usr/lib/ricedos/busybox.new /newroot/usr/lib/ricedos/busybox
+fi
+for dir in dev proc sys; do
+    /bin/busybox mount --move /$dir /newroot/$dir || fail "Cannot move /$dir"
+done
+exec /bin/busybox switch_root /newroot /sbin/rise-init

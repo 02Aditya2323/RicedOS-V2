@@ -1,0 +1,7 @@
+FROM alpine:3.19
+RUN apk add --no-cache python3 e2fsprogs-extra
+WORKDIR /tools
+COPY vendor/ /tools/vendor/
+COPY guest/ /tools/guest/
+COPY prepare-rootfs.sh /tools/prepare-rootfs.sh
+ENTRYPOINT ["/bin/sh", "/tools/prepare-rootfs.sh"]

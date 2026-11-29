@@ -1,0 +1,39 @@
+#!/bin/bash
+# ricefetch: system summary for RicedOS (a real kernel inside v86, inside your browser).
+# Pure bash builtins: every extra process costs ~100 ms in the emulator.
+c1=$'\e[38;5;111m' c2=$'\e[38;5;183m' c3=$'\e[38;5;150m' dim=$'\e[38;5;244m' b=$'\e[1m' r=$'\e[0m'
+while IFS='=' read -r key value; do [[ $key == PRETTY_NAME ]] && os=${value//\"/}; done < /etc/os-release
+read -r kernel < /proc/sys/kernel/osrelease
+read -r up _ < /proc/uptime; up=${up%.*}
+while read -r key value _; do
+  case $key in MemTotal:) total=$((value / 1024));; MemAvailable:) avail=$((value / 1024));; esac
+done < /proc/meminfo
+while IFS=: read -r key value; do [[ $key == "model name"* ]] && { cpu=${value# }; break; }; done < /proc/cpuinfo
+shopt -s nullglob; pkgs=(/var/lib/dpkg/info/*.list)
+info=(
+  "${b}${c1}${USER:-user}${r}@${b}${c1}ricedos${r}"
+  "${dim}-----------------${r}"
+  "${c2}OS${r}       ${os:-Linux} ${HOSTTYPE}"
+  "${c2}Kernel${r}   ${kernel}"
+  "${c2}Machine${r}  v86 x86 PC emulator (WebAssembly JIT)"
+  "${c2}CPU${r}      ${cpu:-x86}"
+  "${c2}Memory${r}   $((total - avail)) / ${total} MiB"
+  "${c2}Root${r}     9p, shared live with the desktop"
+  "${c2}Uptime${r}   $((up / 60))m $((up % 60))s"
+  "${c2}Packages${r} ${#pkgs[@]} (dpkg)"
+  "${c2}Shell${r}    bash ${BASH_VERSION%%(*}"
+  ""
+  "$(for i in 0 1 2 3 4 5 6 7; do printf '\e[4%sm   ' "$i"; done)${r}"
+)
+logo=(
+  "${c3}      .--.      ${r}"
+  "${c3}     |o_o |     ${r}"
+  "${c3}     |:_/ |     ${r}"
+  "${c3}    //   \\ \\    ${r}"
+  "${c3}   (|     | )   ${r}"
+  "${c3}  /'\\_   _/\`\\   ${r}"
+  "${c3}  \\___)=(___/   ${r}"
+)
+for i in "${!info[@]}"; do
+  printf '%s  %s\n' "${logo[$i]:-                }" "${info[$i]}"
+done

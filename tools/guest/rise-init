@@ -1,0 +1,18 @@
+#!/bin/sh
+# Minimal PID 1 for the existing Debian container userspace (no systemd).
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export HOME=/root TERM=xterm-256color LANG=C.UTF-8
+mount -t tmpfs -o mode=755,nosuid,nodev tmpfs /run
+mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /tmp
+mkdir -p /dev/pts /dev/shm
+mount -t devpts -o gid=5,mode=620 devpts /dev/pts
+mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /dev/shm
+hostname rise
+cd /home/user
+echo 'Rise OS | Debian userspace on a real Linux kernel'
+echo 'Root filesystem: host9p (shared with the browser desktop).'
+echo 'Changes are in memory for this phase; reload starts a fresh machine.'
+while :; do
+    setsid -c /bin/bash --noprofile --rcfile /etc/rise.bashrc -i </dev/ttyS0 >/dev/ttyS0 2>&1
+    echo 'Console exited; starting a new shell.'
+done

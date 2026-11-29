@@ -1,0 +1,24 @@
+#!/bin/sh
+# RicedOS PID 1 for the Debian userspace (no systemd). Injected by the desktop into
+# the 9p root before every boot, so it always matches the frontend build.
+# Every fork+exec costs 100-400 ms in the emulator, so system setup (mounts,
+# hostname, accounts) is done by the agent with direct syscalls instead of here.
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+export HOME=/root TERM=xterm-256color LANG=C.UTF-8
+echo 'RicedOS: starting the desktop agent...'
+(
+    while :; do
+        if [ -x /usr/lib/ricedos/ricedos-agent ]; then
+            /usr/lib/ricedos/ricedos-agent </dev/null >/dev/null 2>/dev/null
+        else
+            /usr/bin/python3 -S -E -u /usr/lib/ricedos/agent.py </dev/null >/dev/null 2>/dev/null
+        fi
+        sleep 1
+    done
+) &
+# The serial line stays a root rescue console (Settings -> System -> rescue console).
+cd /root
+while :; do
+    setsid -c /bin/bash --noprofile --rcfile /etc/ricedos/console.bashrc -i </dev/ttyS0 >/dev/ttyS0 2>&1
+    echo 'Console exited; starting a new shell.'
+done

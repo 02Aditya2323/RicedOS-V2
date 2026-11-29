@@ -1,0 +1,11 @@
+[
+  {"path": "/sbin/rise-init", "source": "rise-init", "mode": "755"},
+  {"path": "/etc/ricedos/console.bashrc", "source": "console.bashrc", "mode": "644"},
+  {"path": "/etc/profile.d/ricedos.sh", "source": "profile.sh", "mode": "644"},
+  {"path": "/usr/lib/ricedos/agent.py", "source": "agent.py", "mode": "755"},
+  {"path": "/usr/lib/ricedos/ricedos-agent", "source": "agent.b64", "mode": "755", "encoding": "base64"},
+  {"path": "/usr/local/bin/ricefetch", "source": "ricefetch", "mode": "755"},
+  {"path": "/usr/local/bin/sudo", "source": "sudo.b64", "mode": "4755", "encoding": "base64"},
+  {"path": "/usr/local/src/ricedos/sudo.c", "source": "sudo.c", "mode": "644"},
+  {"path": "/usr/local/src/ricedos/agent.c", "source": "agent.c", "mode": "644"}
+]

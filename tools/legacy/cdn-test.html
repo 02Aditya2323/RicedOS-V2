@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cross-Origin-Opener-Policy" content="same-origin">
+    <meta http-equiv="Cross-Origin-Embedder-Policy" content="require-corp">
+    <title>V86 CDN Test</title>
+</head>
+<body>
+    <h1>V86 CDN Test</h1>
+    <textarea id="output" rows="30" cols="100"></textarea>
+    
+    <script type="module">
+        console.log("Starting V86 CDN test...");
+        
+        const output = document.getElementById('output');
+        output.value = "Loading v86 from CDN...\n";
+        
+        try {
+            // Load v86 from CDN
+            const V86 = await import('https://cdn.jsdelivr.net/npm/v86@latest/build/libv86.mjs');
+            console.log("V86 loaded:", V86);
+            
+            output.value += "V86 loaded! Starting emulator...\n";
+            
+            const emulator = new V86.default({
+                wasm_path: "https://cdn.jsdelivr.net/npm/v86@latest/build/v86.wasm",
+                memory_size: 32 * 1024 * 1024, // EXACT from working example
+                vga_memory_size: 2 * 1024 * 1024,
+                
+                bios: {
+                    url: "/bios/seabios.bin",
+                },
+                vga_bios: {
+                    url: "/bios/vgabios.bin",
+                },
+                
+                bzimage: {
+                    url: "/v86/buildroot-bzimage68.bin",
+                    async: false,
+                },
+                
+                filesystem: {},
+                
+                cmdline: "console=ttyS0",
+                autostart: true,
+            });
+            
+            output.value += "Waiting for boot...\n";
+            
+            emulator.add_listener("serial0-output-byte", function(byte) {
+                const char = String.fromCharCode(byte);
+                output.value += char;
+                output.scrollTop = output.scrollHeight;
+            });
+            
+            console.log("Emulator started!");
+            
+        } catch (e) {
+            console.error("Error:", e);
+            output.value += "\nERROR: " + e.toString() + "\n" + e.stack;
+        }
+    </script>
+</body>
+</html>

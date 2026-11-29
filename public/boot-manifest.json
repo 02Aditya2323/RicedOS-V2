@@ -1,0 +1,35 @@
+{
+  "v86Version": "0.5.476+g9457e7a",
+  "assets": {
+    "kernel": {
+      "url": "/v86/buildroot-bzimage68.bin",
+      "source": "https://i.copy.sh/buildroot-bzimage68.bin",
+      "sha256": "507a759c70ab7a490a233be454d0b5b88bc667956a410b531cb4edc091e2eb1c",
+      "size": 10068480
+    },
+    "bios": {
+      "url": "/bios/seabios.bin",
+      "source": "https://raw.githubusercontent.com/copy/v86/9457e7a/bios/seabios.bin",
+      "sha256": "73e3f359102e3a9982c35fce98eb7cd08f18303ac7f1ba6ebfbe6cdc1c244d98",
+      "size": 131072
+    },
+    "vgaBios": {
+      "url": "/bios/vgabios.bin",
+      "source": "https://raw.githubusercontent.com/copy/v86/9457e7a/bios/vgabios.bin",
+      "sha256": "a4bc0d80cc3ca028c73dafa8fee396b8d054ce87ebd8abfbd31b06b437607880",
+      "size": 36352
+    },
+    "wasm": {
+      "url": "/v86-build/v86.wasm",
+      "source": "node_modules/v86/build/v86.wasm",
+      "sha256": "ae9cf3f3ce504790b51d784ead8317ce5039b4fd59d6d5e89106ba25e549294a",
+      "size": 2000261
+    },
+    "initrd": {
+      "url": "/v86/rise-initrd.img",
+      "source": "tools/guest/init (deterministic newc overlay)",
+      "size": 2048,
+      "sha256": "d1283c839269149a884741e0a4dcfb847fab68042449cedd554d0059801693b7"
+    }
+  }
+}

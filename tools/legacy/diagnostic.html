@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Diagnostic</title>
+</head>
+<body>
+    <h1>Browser Capabilities Check</h1>
+    <pre id="output"></pre>
+    
+    <script>
+        const output = document.getElementById('output');
+        let text = '';
+        
+        text += 'SharedArrayBuffer available: ' + (typeof SharedArrayBuffer !== 'undefined') + '\n';
+        text += 'WebAssembly available: ' + (typeof WebAssembly !== 'undefined') + '\n';
+        text += 'crossOriginIsolated: ' + window.crossOriginIsolated + '\n';
+        text += '\n';
+        
+        // Check COOP/COEP headers
+        text += 'Checking headers...\n';
+        fetch(window.location.href)
+            .then(r => {
+                text += 'COOP: ' + r.headers.get('Cross-Origin-Opener-Policy') + '\n';
+                text += 'COEP: ' + r.headers.get('Cross-Origin-Embedder-Policy') + '\n';
+                output.textContent = text;
+            });
+        
+        output.textContent = text;
+    </script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+{
+  "name": "rise-os-v2",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "assets:prepare": "node tools/prepare-assets.mjs",
+    "assets:check": "node tools/prepare-assets.mjs --check",
+    "rootfs:prepare": "node tools/prepare-rootfs.mjs",
+    "rootfs:check": "python3 tools/check-rootfs.py",
+    "test:smoke": "node tools/smoke-browser.mjs",
+    "test:production": "node tools/smoke-production.mjs"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "v86": "0.5.476"
+  },
+  "devDependencies": {
+    "@types/node": "^26.4.1",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "@vitejs/plugin-react": "^6.1.1",
+    "playwright": "^1.65.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.2.2"
+  }
+}

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+artifacts/
+.DS_Store
+# Generated from your read-only disk; regenerate with npm run rootfs:prepare.
+public/debian-9p/
+tools/source-linux.ext2

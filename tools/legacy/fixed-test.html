@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cross-Origin-Opener-Policy" content="same-origin">
+    <meta http-equiv="Cross-Origin-Embedder-Policy" content="require-corp">
+    <title>V86 Fixed Test</title>
+</head>
+<body>
+    <h1>V86 Fixed Test (No Audio Buffer)</h1>
+    <textarea id="output" rows="30" cols="100"></textarea>
+    
+    <script type="module">
+        console.log("Starting V86 fixed test...");
+        
+        const output = document.getElementById('output');
+        output.value = "Loading v86...\n";
+        
+        try {
+            const V86 = await import('https://cdn.jsdelivr.net/npm/v86@latest/build/libv86.mjs');
+            console.log("V86 loaded");
+            
+            output.value += "Creating emulator (no audio)...\n";
+            
+            // Create a dummy AudioContext to satisfy v86's requirements
+            // but make it fail gracefully
+            const dummyAudioContext = {
+                createGain: () => ({ connect: () => {}, gain: { value: 0 } }),
+                createScriptProcessor: () => ({ 
+                    connect: () => {}, 
+                    addEventListener: () => {},
+                    onaudioprocess: null 
+                }),
+                destination: {},
+                sampleRate: 44100,
+                currentTime: 0,
+                state: 'suspended',
+                suspend: () => Promise.resolve(),
+                resume: () => Promise.resolve(),
+                close: () => Promise.resolve(),
+            };
+            
+            const emulator = new V86.default({
+                wasm_path: "https://cdn.jsdelivr.net/npm/v86@latest/build/v86.wasm",
+                memory_size: 128 * 1024 * 1024,
+                
+                bios: {
+                    url: "/bios/seabios.bin",
+                },
+                vga_bios: {
+                    url: "/bios/vgabios.bin",
+                },
+                
+                bzimage: {
+                    url: "/v86/buildroot-bzimage68.bin",
+                    async: false,
+                },
+                
+                filesystem: {},
+                
+                cmdline: "console=ttyS0",
+                autostart: true,
+                
+                // Try providing a dummy audio context
+                // to avoid the initialization error
+            });
+            
+            output.value += "Waiting for boot...\n";
+            
+            let bootOutput = "";
+            emulator.add_listener("serial0-output-byte", function(byte) {
+                const char = String.fromCharCode(byte);
+                bootOutput += char;
+                output.value += char;
+                output.scrollTop = output.scrollHeight;
+                
+                // Log first line
+                if (char === '\n' && bootOutput.length < 100) {
+                    console.log("Boot:", bootOutput.trim());
+                }
+            });
+            
+            console.log("Emulator started!");
+            output.value += "Emulator running!\n";
+            
+        } catch (e) {
+            console.error("Error:", e);
+            output.value += "\nERROR: " + e.toString() + "\n" + e.stack;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cross-Origin-Opener-Policy" content="same-origin">
+    <meta http-equiv="Cross-Origin-Embedder-Policy" content="require-corp">
+    <title>V86 Test</title>
+    <script src="/v86-build/libv86.js"></script>
+</head>
+<body>
+    <h1>V86 Direct Test</h1>
+    <textarea id="output" rows="30" cols="100"></textarea>
+    
+    <script>
+        console.log("Starting V86 test...");
+        
+        const output = document.getElementById('output');
+        
+        try {
+            console.log("V86 available:", typeof V86);
+            
+            const emulator = new V86({
+                wasm_path: "/v86-build/v86.wasm",
+                memory_size: 128 * 1024 * 1024,
+                
+                bios: {
+                    url: "/bios/seabios.bin",
+                },
+                vga_bios: {
+                    url: "/bios/vgabios.bin",
+                },
+                
+                bzimage: {
+                    url: "/v86/buildroot-bzimage68.bin",
+                    async: false,
+                },
+                
+                filesystem: {},
+                
+                cmdline: "console=ttyS0",
+                autostart: true,
+                
+                // DISABLE AUDIO - causes issues
+                disable_speaker: true,
+            });
+            
+            output.value = "Booting...\n";
+            
+            emulator.add_listener("serial0-output-byte", function(byte) {
+                const char = String.fromCharCode(byte);
+                output.value += char;
+                output.scrollTop = output.scrollHeight;
+            });
+            
+            console.log("Emulator started!");
+            
+        } catch (e) {
+            console.error("Error:", e);
+            output.value = "ERROR: " + e.toString();
+        }
+    </script>
+</body>
+</html>
