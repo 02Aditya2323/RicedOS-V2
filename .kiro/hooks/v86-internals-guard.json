@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "v86 internals guard",
+      "description": "After the files that reach into v86 internals are saved, asks the agent to keep v86-internals.ts and ARCHITECTURE.md §10 in step. v86 is pinned to 0.5.476 because these internals are not public API.",
+      "trigger": "PostFileSave",
+      "matcher": "src/runtime/(machine|fs|journal|agent|net|v86-internals)\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "This file uses v86 internals (v86 0.5.476, build +g9457e7a). Check the change you just made:\n\n1. Every v86 field or method it touches that is not public API must be typed in src/runtime/v86-internals.ts. No `as any` on the emulator, fs9p, storage, bus, virtio queues or network adapter.\n2. If you used a new internal, add it to the list in ARCHITECTURE.md §10 (Pinned internals).\n3. Before calling the change done, run `npm run test:guest` and `npm run test:browser`.\n\nIf the change touches no v86 internals, say nothing."
+      },
+      "enabled": true
+    }
+  ]
+}

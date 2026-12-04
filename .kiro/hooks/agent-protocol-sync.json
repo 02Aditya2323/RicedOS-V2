@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Agent protocol sync",
+      "description": "After any of the three files that define the agent wire protocol is saved, asks the agent to confirm the frame constants still agree. A mismatch fails the handshake silently: the desktop waits for HELLO until the 180 s boot timeout.",
+      "trigger": "PostFileSave",
+      "matcher": "(src/runtime/agent\\.ts|src/guest/agent\\.(c|py))$",
+      "action": {
+        "type": "agent",
+        "prompt": "The agent wire protocol is defined in three places: `FRAME` in src/runtime/agent.ts, the two `enum`s near the top of src/guest/agent.c, and the frame constants in src/guest/agent.py. One of them just changed.\n\nCompare the frame type values across all three (OPEN 1 … REPLY 10, HELLO 0x80 … EVENT 0x88) and the 9-byte header layout (<type u8><channel u32 LE><length u32 LE>). If they disagree, fix the other files to match and say what you changed. If they agree, say nothing.\n\nIf agent.c or agent.py changed, the change only reaches the VM after `npm run guest:build` (agent.c) or the next boot (agent.py). Verify with `npm run test:guest`."
+      },
+      "enabled": true
+    }
+  ]
+}

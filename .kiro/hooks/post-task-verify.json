@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Post-task verify",
+      "description": "After a spec task completes, asks the agent to run the checks for the area the task touched and to tick the task only if they pass. Maps areas to suites so a UI task does not boot the network suite.",
+      "trigger": "PostTaskExec",
+      "action": {
+        "type": "agent",
+        "prompt": "A spec task just completed. Verify it before marking it done.\n\n1. Run `npx tsc --noEmit -p .`.\n2. Run the suite for the area you changed:\n   - src/runtime/** or src/guest/** → `npm run test:guest`\n   - src/runtime/net.ts, src/runtime/http.ts, server/** → `npm run test:network`\n   - src/components/**, src/workspace/**, src/styles/**, public/sw.js → `npm run test:browser`\n3. If the task can move boot time, run `npm run bench:boot -- prod 3` and record the result in TEST_RESULTS.md.\n4. Report pass or fail with the failing check's output. A crash is a failure, not a slow run.\n\nThe host has little free memory: run one suite at a time."
+      },
+      "enabled": true
+    }
+  ]
+}

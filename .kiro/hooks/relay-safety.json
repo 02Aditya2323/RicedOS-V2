@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Relay safety check",
+      "description": "After server/relay.mjs is saved, checks that isPrivateAddress(), the RICEDOS_RELAY_PRIVATE switch, the hostAllowed() Host/Origin check and RICEDOS_ALLOWED_HOSTS are still present. The relay opens real TCP sockets for whoever reaches it; losing one of these lines would expose the host's private network. Logic: bin/relay-safety-check.sh.",
+      "trigger": "PostFileSave",
+      "matcher": "server/relay\\.mjs$",
+      "action": {
+        "type": "command",
+        "command": "sh .kiro/hooks/bin/relay-safety-check.sh"
+      },
+      "timeout": 10,
+      "enabled": true
+    }
+  ]
+}

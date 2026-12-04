@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Guest binary rebuild",
+      "description": "After a guest C source is saved, reminds the agent that the shipped binary is the .b64 built inside the VM, not the .c file. Agent action, because rebuilding boots the VM and must be a deliberate step. Fires rarely (three files).",
+      "trigger": "PostFileSave",
+      "matcher": "src/guest/(agent|ricedos|sudo)\\.c$",
+      "action": {
+        "type": "agent",
+        "prompt": "A guest C source in src/guest/ changed. The VM runs the compiled binary from the matching .b64 file, not the .c file, so this change has no effect yet.\n\n1. When the C change is complete, run `npm run guest:build`. It boots Debian i386 and compiles agent.c, ricedos.c and sudo.c with GCC 8 inside the VM, then rewrites agent.b64, ricedos.b64 and sudo.b64.\n2. Run `npm run test:guest` (13 checks against the real VM).\n3. If agent.c changed frame types or constants, also update src/guest/agent.py and src/runtime/agent.ts so all three agree.\n4. Commit each .c file together with its rebuilt .b64 file.\n\nDo not edit a .b64 file by hand."
+      },
+      "enabled": true
+    }
+  ]
+}

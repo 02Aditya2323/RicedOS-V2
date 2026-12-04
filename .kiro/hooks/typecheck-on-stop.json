@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Typecheck on stop",
+      "description": "When the agent finishes a turn, runs `npx tsc --noEmit -p .` only if TypeScript files changed, and reports the first 40 error lines. Once per turn instead of once per save: TypeScript 7 checks the whole project in seconds, and per-save runs would collide. Silent when clean. Logic: bin/typecheck-changed.sh.",
+      "trigger": "Stop",
+      "action": {
+        "type": "command",
+        "command": "sh .kiro/hooks/bin/typecheck-changed.sh"
+      },
+      "timeout": 180,
+      "enabled": true
+    }
+  ]
+}

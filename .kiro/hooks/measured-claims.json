@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Measured claims",
+      "description": "After README.md, TEST_RESULTS.md or ARCHITECTURE.md is saved, asks the agent to check that every number in the change is a measurement recorded in TEST_RESULTS.md. These files feed the Devpost page and the demo video.",
+      "trigger": "PostFileSave",
+      "matcher": "(README|TEST_RESULTS|ARCHITECTURE)\\.md$",
+      "action": {
+        "type": "agent",
+        "prompt": "A public doc changed. Look only at the lines you changed.\n\nFor each number (time, size, speed, count):\n1. It must come from a run: a test suite, `npm run bench:boot`, `GUEST_BENCH=1`, or a measurement already in TEST_RESULTS.md.\n2. It must appear in TEST_RESULTS.md with the date, machine and method. If it is new, add it there.\n3. A range stays a range. Do not round it to a better single number.\n4. Anything not measured is marked as not measured.\n\nIf every changed number passes, say nothing. Otherwise list each failing line and fix it."
+      },
+      "enabled": true
+    }
+  ]
+}

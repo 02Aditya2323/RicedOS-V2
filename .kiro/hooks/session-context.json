@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Session context",
+      "description": "At session start, prints the branch, uncommitted file count, last five commits, the pinned v86 version and whether the Debian 9p tree and boot manifest exist. Command action: costs no credits, and its stdout becomes the agent's starting context. Logic: bin/session-context.sh.",
+      "trigger": "SessionStart",
+      "action": {
+        "type": "command",
+        "command": "sh .kiro/hooks/bin/session-context.sh"
+      },
+      "timeout": 15,
+      "enabled": true
+    }
+  ]
+}
