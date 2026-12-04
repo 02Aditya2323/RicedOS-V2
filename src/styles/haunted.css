@@ -42,16 +42,15 @@
     radial-gradient(40% 60% at 20% 60%, rgba(176, 154, 214, 0.16), transparent 70%),
     radial-gradient(35% 55% at 55% 50%, rgba(150, 128, 196, 0.14), transparent 70%),
     radial-gradient(30% 50% at 85% 65%, rgba(176, 154, 214, 0.12), transparent 70%);
-  animation: haunt-fog 46s linear infinite;
+  animation: haunt-fog 60s linear infinite;
   will-change: transform;
 }
-.haunted-fog.two {
-  bottom: 6%;
-  height: 26%;
-  opacity: 0.7;
-  animation-duration: 70s;
-  animation-direction: reverse;
+/* Frozen: no frame is produced, so glass above it costs nothing extra. */
+.haunted-layer.paused *,
+.desktop-environment:has(.moving-window) .haunted-layer * {
+  animation-play-state: paused !important;
 }
+.haunted-layer.paused .haunted-ember { opacity: 0 !important; transition: opacity 0.6s; }
 .haunted-bat {
   position: absolute;
   left: 0;
@@ -97,10 +96,6 @@
   44% { opacity: 1; }
   71% { opacity: 0.78; }
   73% { opacity: 0.96; }
-}
-@keyframes haunt-glow {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(255, 122, 24, 0.22), 0 0 26px rgba(255, 122, 24, 0.22); }
-  50% { box-shadow: 0 0 0 1px rgba(255, 122, 24, 0.32), 0 0 40px rgba(255, 122, 24, 0.34); }
 }
 
 /* ---------- Top bar ------------------------------------------------------ */
@@ -186,26 +181,42 @@
 
 /* ---------- Windows ------------------------------------------------------ */
 /* Window glass is tinted purple through --window-bg in App.tsx. */
+/* A still glow: an animated box-shadow would repaint the whole window every frame. */
 [data-rice="haunted"] .desktop-window.active-window {
   border-color: rgba(255, 122, 24, 0.55);
-  animation: window-open 0.32s var(--ease-hypr) backwards, haunt-glow 5s ease-in-out 0.4s infinite;
+  box-shadow:
+    0 26px 70px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 122, 24, 0.28),
+    0 0 32px rgba(255, 122, 24, 0.26);
 }
 
 /* ---------- Boot screen -------------------------------------------------- */
 [data-rice="haunted"] .boot-screen {
+  /* Opaque, so no full-screen blur runs while the emulator needs the CPU. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   background:
     radial-gradient(ellipse at 72% 18%, rgba(255, 200, 120, 0.18), transparent 40%),
     radial-gradient(ellipse at 50% 100%, rgba(255, 122, 24, 0.16), transparent 60%),
     linear-gradient(180deg, rgba(6, 3, 12, 0.94), rgba(20, 8, 32, 0.94));
 }
-[data-rice="haunted"] .boot-brand svg {
+[data-rice="haunted"] .boot-emblem .boot-logo {
   filter: drop-shadow(0 0 16px rgba(255, 122, 24, 0.8));
   animation: haunt-flicker 3.2s steps(1) infinite;
 }
-[data-rice="haunted"] .boot-log {
-  border-color: rgba(255, 140, 60, 0.16);
-  background: rgba(10, 4, 16, 0.6);
+[data-rice="haunted"] .boot-ring .fill {
+  stroke: #ff7a18;
+  filter: drop-shadow(0 0 5px rgba(255, 122, 24, 0.8));
 }
+[data-rice="haunted"] .boot-steps,
+[data-rice="haunted"] .boot-kernel.on,
+[data-rice="haunted"] .boot-elapsed {
+  border-color: rgba(255, 140, 60, 0.16);
+  background: rgba(14, 6, 22, 0.62);
+}
+[data-rice="haunted"] .boot-dot { background: #0d0716; color: #0d0716; }
+[data-rice="haunted"] .boot-step.ok .boot-dot { background: #b8f5a0; }
+[data-rice="haunted"] .boot-step.wait { background: rgba(255, 122, 24, 0.07); }
 [data-rice="haunted"] .boot-progress > div:not(.fail) {
   background: var(--haunt-flame);
   box-shadow: 0 0 14px rgba(255, 122, 24, 0.7);
@@ -233,7 +244,9 @@
   background:
     radial-gradient(circle at 50% 50%, rgba(10, 4, 18, 0.25), rgba(6, 3, 12, 0.82) 72%),
     linear-gradient(180deg, rgba(8, 3, 14, 0.2), rgba(8, 3, 14, 0.55));
-  backdrop-filter: blur(3px);
+  /* No blur here: the moving layer sits on top, and a full-screen blur under it is costly. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .login-screen.haunted .haunted-layer { z-index: 1; }
 .login-screen.haunted .login-brand { color: #ffe3c2; }
@@ -245,6 +258,8 @@
 }
 .login-screen.haunted .login-brand small { border-left-color: rgba(255, 200, 150, 0.3); color: #c9a98f; }
 .login-screen.haunted .login-card {
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border-color: rgba(255, 140, 60, 0.28);
   background: linear-gradient(150deg, rgba(34, 15, 48, 0.86), rgba(14, 6, 22, 0.92));
   box-shadow:
@@ -284,20 +299,40 @@
   background: linear-gradient(135deg, #ff8f3a, #e8590c);
 }
 .login-screen.haunted .login-corner { color: rgba(255, 200, 150, 0.7); }
+.login-screen.haunted .login-greeting { color: #ffb347; }
+.login-screen.haunted .login-time {
+  color: #fff3e6;
+  text-shadow: 0 0 40px rgba(255, 122, 24, 0.35), 0 12px 50px rgba(0, 0, 0, 0.6);
+}
+.login-screen.haunted .login-date { color: #d8c2e6; }
+.login-screen.haunted .login-input > svg { color: #9a84b3; }
+.login-screen.haunted .login-input:focus-within > svg { color: #ffb36b; }
+.login-screen.haunted .login-reveal { color: #a892c2; }
+.login-screen.haunted .login-reveal:hover { color: #ffe3c2; background: rgba(255, 122, 24, 0.12); }
+.login-screen.haunted .login-reveal:focus-visible { outline-color: #ff9a4a; }
+.login-screen.haunted .login-chips span {
+  border-color: rgba(255, 140, 60, 0.22);
+  background: rgba(14, 6, 22, 0.55);
+  color: #d8c2e6;
+}
+.login-screen.haunted .login-chips svg { color: #ff9a4a; }
+.login-screen.haunted .login-strength em { color: #a892c2; }
 .login-screen.haunted .login-corner span { color: #ff7a18; }
+
+/* Balanced graphics has no blur on the bar and dock, so they need more opacity. */
+[data-fx="balanced"][data-rice="haunted"] .bar,
+[data-fx="balanced"][data-rice="haunted"] .dock-shelf {
+  background: linear-gradient(180deg, rgba(26, 12, 38, 0.92), rgba(12, 6, 20, 0.94));
+}
 
 /* ---------- Effects off where they would cost or bother ------------------ */
 [data-fx="performance"] .haunted-layer { display: none; }
-[data-fx="performance"][data-rice="haunted"] .desktop-window.active-window {
-  animation: window-open 0.32s var(--ease-hypr) backwards;
-}
 @media (prefers-reduced-motion: reduce) {
   .haunted-layer,
   .bar-bat,
   [data-rice="haunted"] .bar-logo svg,
-  [data-rice="haunted"] .boot-brand svg,
+  [data-rice="haunted"] .boot-emblem .boot-logo,
   .login-screen.haunted .login-avatar svg { animation: none !important; }
   .haunted-bat, .haunted-ember, .haunted-fog { animation: none !important; }
   .haunted-ember { display: none; }
-  [data-rice="haunted"] .desktop-window.active-window { animation: none; }
 }

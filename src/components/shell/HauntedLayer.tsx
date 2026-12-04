@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 
 /** Bat silhouette, drawn in currentColor. */
 export function BatGlyph({ size = 18, className = "" }: { size?: number; className?: string }) {
@@ -23,13 +23,12 @@ export function PumpkinMark({ size = 20, className = "" }: { size?: number; clas
 }
 
 const BATS = [
-  { top: "14%", size: 26, duration: 19, delay: -3 },
-  { top: "22%", size: 18, duration: 24, delay: -11 },
-  { top: "9%", size: 14, duration: 28, delay: -19 },
-  { top: "31%", size: 21, duration: 22, delay: -7 },
+  { top: "14%", size: 26, duration: 21, delay: -3 },
+  { top: "24%", size: 18, duration: 27, delay: -12 },
+  { top: "9%", size: 14, duration: 33, delay: -21 },
 ];
-const EMBERS = Array.from({ length: 14 }, (_, i) => ({
-  left: `${(i * 37 + 11) % 100}%`,
+const EMBERS = Array.from({ length: 8 }, (_, i) => ({
+  left: `${(i * 41 + 9) % 100}%`,
   duration: 9 + ((i * 7) % 8),
   delay: -((i * 13) % 17),
   drift: `${((i % 5) - 2) * 18}px`,
@@ -38,14 +37,18 @@ const EMBERS = Array.from({ length: 14 }, (_, i) => ({
 
 /**
  * Moving layer over the Haunted wallpaper: bats crossing the sky, drifting fog and
- * rising embers. Only transforms and opacity animate. styles/haunted.css hides it on the
- * performance graphics level and stops it under prefers-reduced-motion.
+ * rising embers. Only transforms and opacity animate, each on its own compositor layer.
+ *
+ * Anything that moves behind blurred glass forces the browser to recompute that blur
+ * every frame, so the layer is `paused` (frozen, zero cost) whenever glass sits on top of
+ * it: while Linux boots, while windows are open on balanced graphics, and while a window
+ * is dragged. styles/haunted.css also hides it on the performance level and freezes it
+ * under prefers-reduced-motion.
  */
-export function HauntedLayer() {
+export const HauntedLayer = memo(function HauntedLayer({ paused = false }: { paused?: boolean }) {
   return (
-    <div className="haunted-layer" aria-hidden="true">
-      <div className="haunted-fog one" />
-      <div className="haunted-fog two" />
+    <div className={`haunted-layer ${paused ? "paused" : ""}`} aria-hidden="true">
+      <div className="haunted-fog" />
       {BATS.map((bat, i) => (
         <span
           key={i}
@@ -64,4 +67,4 @@ export function HauntedLayer() {
       ))}
     </div>
   );
-}
+});

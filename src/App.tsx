@@ -605,7 +605,15 @@ function App({
       )}
       {bgmAudio && <audio ref={audioRef} key={bgmAudio} src={bgmAudio} autoPlay loop muted={isMuted} />}
       <div className="desktop-overlay" />
-      {haunted && graphics.level !== "performance" && <HauntedLayer />}
+      {haunted && graphics.level !== "performance" && (
+        <HauntedLayer
+          paused={
+            locked ||
+            status !== "Linux running" ||
+            (graphics.level === "balanced" && windows.some((w) => w.workspace === desktop.workspace && !w.isMinimized))
+          }
+        />
+      )}
 
       <TopBar
         haunted={haunted}
