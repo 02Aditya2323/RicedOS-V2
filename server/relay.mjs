@@ -83,15 +83,16 @@ export function createRelay(options = {}) {
   const wss = new WebSocketServer({ noServer: true, perMessageDeflate: false, maxPayload: 1024 * 1024 });
   const stats = { sessions: 0, streams: 0, bytesUp: 0, bytesDown: 0 };
 
-  const hostAllowed = (req) => {
+  const hostAllowed = (req, upgrade = false) => {
     const host = String(req.headers.host ?? "");
     const name = host.startsWith("[") ? host.slice(0, host.indexOf("]") + 1) : host.split(":")[0];
     if (!anyHost && !allowedHosts.has(name)) return false;
     const origin = req.headers.origin;
-    // Browsers always send Origin on a WebSocket upgrade. A request without one is a
-    // script, not a RicedOS page: allow it only from this machine (the Node test
-    // harness, local CLI tools), so a public deployment is not a free proxy for scripts.
-    if (!origin) return isLoopbackPeer(req);
+    // Browsers always send Origin on a WebSocket upgrade (but not on a same-origin GET,
+    // such as the discovery request). An upgrade without one is a script, not a RicedOS
+    // page: allow it only from this machine (the Node test harness, local CLI tools), so
+    // a public deployment is not a free proxy for scripts.
+    if (!origin) return !upgrade || isLoopbackPeer(req);
     try { return new URL(origin).host === host; } catch { return false; }
   };
 
@@ -238,7 +239,7 @@ export function createRelay(options = {}) {
     upgrade(req, socket, head) {
       const path = (req.url ?? "").split("?")[0];
       if (path !== RELAY_PATH && path !== RELAY_PATH.slice(0, -1)) return false;
-      if (!hostAllowed(req)) {
+      if (!hostAllowed(req, true)) {
         socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
         return true;
       }
