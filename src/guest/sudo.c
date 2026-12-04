@@ -46,6 +46,15 @@ int main(int argc, char **argv) {
         setenv("SHELL", sh, 1);
     }
     setenv("SUDO_USER", "user", 1);
+    /* `sudo VAR=value command`, as with the real sudo. */
+    while (i < argc && strchr(argv[i], '=') && argv[i][0] != '=' && argv[i][0] != '-') {
+        char *eq = strchr(argv[i], '=');
+        *eq = 0;
+        setenv(argv[i], eq + 1, 1);
+        *eq = '=';
+        i++;
+    }
+    if (i >= argc && !login && !shell) usage();
     if (login) {
         if (chdir(pw->pw_dir)) { /* keep the current folder */ }
         if (i >= argc) execl(sh, "-sh", (char *)NULL);

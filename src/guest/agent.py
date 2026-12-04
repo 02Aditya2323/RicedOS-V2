@@ -123,12 +123,11 @@ def system_setup():
 
 
 def after_hello():
-    """Work that is not needed for the first terminal; runs on a background thread."""
+    """Work that is not needed for the first terminal; runs on a background thread.
+    The native agent configures the network itself; only the Python fallback does it here."""
     try:
         subprocess.run(['ip', 'link', 'set', 'lo', 'up'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        with open('/proc/cmdline') as source:
-            if 'rise.net=1' in source.read():
-                network_up({})
+        network_up({})
     except Exception as error:
         log('after_hello: %s' % error)
 
@@ -532,7 +531,7 @@ def network_up(req):
     for command in commands:
         subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
     with open('/etc/resolv.conf', 'w') as target:
-        target.write('nameserver 192.168.86.1\n')
+        target.write('nameserver 192.168.86.1\noptions timeout:3 attempts:2\n')
     return dict(address='192.168.86.100')
 
 
@@ -806,7 +805,6 @@ def helper_main():
             result = dict(ok=False, error=str(error) or error.__class__.__name__)
         send(RESPONSE, request_id, result)
 
-    threading.Thread(target=after_hello, daemon=True).start()
     pending = b''
     while True:
         chunk = os.read(0, 65536)

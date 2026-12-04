@@ -8,6 +8,7 @@ import { bootVM, guestFiles, ROOT } from './lib/node-vm.mjs';
 const binaries = [
   { name: 'sudo', source: '/usr/local/src/ricedos/sudo.c', flags: '' },
   { name: 'agent', source: '/usr/local/src/ricedos/agent.c', flags: '-lutil' },
+  { name: 'ricedos', source: '/usr/local/src/ricedos/ricedos.c', flags: '' },
 ];
 // Boot with the Python agent only, so a stale native build cannot interfere.
 const vm = await bootVM({ files: guestFiles().filter((file) => !file.source.endsWith('.b64')) });

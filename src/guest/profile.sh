@@ -2,6 +2,8 @@
 # Bash builtins only: each extra process costs ~100 ms in the emulator.
 export EDITOR="${EDITOR:-vim}"
 export PAGER="${PAGER:-less}"
+# Links opened by programs (python -m webbrowser, git, npm...) open on the desktop.
+export BROWSER="${BROWSER:-xdg-open}"
 alias ls='ls --color=auto'
 alias ll='ls -alF'
 alias la='ls -A'

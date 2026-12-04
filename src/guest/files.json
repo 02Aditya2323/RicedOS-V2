@@ -7,5 +7,9 @@
   {"path": "/usr/local/bin/ricefetch", "source": "ricefetch", "mode": "755"},
   {"path": "/usr/local/bin/sudo", "source": "sudo.b64", "mode": "4755", "encoding": "base64"},
   {"path": "/usr/local/src/ricedos/sudo.c", "source": "sudo.c", "mode": "644"},
-  {"path": "/usr/local/src/ricedos/agent.c", "source": "agent.c", "mode": "644"}
+  {"path": "/usr/local/bin/ricedos", "source": "ricedos.b64", "mode": "755", "encoding": "base64"},
+  {"path": "/usr/local/src/ricedos/agent.c", "source": "agent.c", "mode": "644"},
+  {"path": "/usr/local/src/ricedos/ricedos.c", "source": "ricedos.c", "mode": "644"},
+  {"path": "/etc/apt/sources.list", "source": "apt-sources.list", "mode": "644", "once": true},
+  {"path": "/etc/apt/apt.conf.d/zz-ricedos", "source": "apt.conf", "mode": "644", "once": true}
 ]

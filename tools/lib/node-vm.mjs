@@ -35,6 +35,10 @@ export async function inject(fs, files) {
     const parent = ensureDir(fs, dir);
     const name = file.path.slice(file.path.lastIndexOf('/') + 1);
     let id = fs.Search(parent, name);
+    if (id >= 0 && file.once) {
+      const current = await fs.Read(id, 0, fs.GetInode(id).size).catch(() => null);
+      if (current && Buffer.from(current).toString('utf8').includes('RicedOS')) continue;
+    }
     if (id < 0) id = await fs.CreateBinaryFile(name, parent, file.bytes);
     else { await fs.ChangeSize(id, file.bytes.length); await fs.Write(id, 0, file.bytes.length, file.bytes); }
     const inode = fs.GetInode(id);
@@ -42,7 +46,7 @@ export async function inject(fs, files) {
   }
 }
 
-export async function bootVM({ net = false, log = false, files = guestFiles(), memoryMB = 256 } = {}) {
+export async function bootVM({ net = false, log = false, files = guestFiles(), memoryMB = 256, mtu } = {}) {
   const { V86 } = await import(path.join(ROOT, 'node_modules/v86/build/libv86.mjs'));
   const started = Date.now();
   const emulator = new V86({
@@ -54,7 +58,7 @@ export async function bootVM({ net = false, log = false, files = guestFiles(), m
     cmdline: `console=ttyS0,115200 tsc=reliable mitigations=off random.trust_cpu=on panic=0 i8042.noaux i8042.nokbd 8250.nr_uarts=1${net ? ' rise.net=1' : ''}`,
     disable_speaker: true, disable_keyboard: true, disable_mouse: true, autostart: false,
     virtio_console: true,
-    ...(net ? { net_device: { type: 'virtio', relay_url: 'fetch' } } : {}),
+    ...(net ? { net_device: { type: 'virtio', relay_url: 'fetch', ...(mtu ? { mtu } : {}) } } : {}),
   });
   let serial = '';
   const waiters = [];

@@ -3,13 +3,34 @@
 import assert from 'node:assert/strict';
 import { bootVM } from './lib/node-vm.mjs';
 import { AgentClient } from '../src/runtime/agent.ts';
+import { encodeRequest, ResponseParser } from '../src/runtime/http.ts';
 import { v86AgentTransport } from './lib/agent-transport.mjs';
 
 const vm = await bootVM({ log: !!process.env.LOG });
 console.log(`serial shell after ${vm.bootMs} ms`);
 const agent = new AgentClient(v86AgentTransport(vm.emulator));
+const events = [];
+agent.onEvent = (event) => events.push(event);
 const hello = await agent.ready();
 console.log('agent hello', hello);
+const nextEvent = (match, timeout = 30_000) => new Promise((resolve, reject) => {
+  const started = Date.now();
+  const tick = () => {
+    const found = events.find(match);
+    if (found) { events.splice(events.indexOf(found), 1); return resolve(found); }
+    if (Date.now() - started > timeout) return reject(new Error(`No matching event; saw ${JSON.stringify(events).slice(0, 500)}`));
+    setTimeout(tick, 50);
+  };
+  tick();
+});
+/** GET over an agent TCP channel, the way the Preview window does it. */
+const httpGet = (port, path = '/') => new Promise((resolve, reject) => {
+  const channel = agent.connect(port);
+  const parser = new ResponseParser('GET');
+  channel.onOpen = () => channel.write(encodeRequest(port, { method: 'GET', path, headers: [['Accept', '*/*']] }));
+  channel.onData = (bytes) => { parser.push(bytes); if (parser.complete) { channel.close(); resolve(parser.result()); } };
+  channel.onExit = (info) => (info.error ? reject(new Error(info.error)) : resolve(parser.result()));
+});
 
 function shell(options = {}) {
   const session = agent.open({ cols: 100, rows: 30, ...options });
@@ -112,6 +133,47 @@ await step('full-screen program (vim) runs and quits', async () => {
   c.session.write('cat /tmp/vimtest\r');
   await c.until(/HELLO_VIM\r\n/);
   c.session.close();
+});
+await step('listening ports are announced and previewable (localhost-only server)', async () => {
+  const d = shell();
+  await d.opened;
+  d.session.write('cd /tmp && echo "<h1>preview ok</h1>" > index.html && python3 -m http.server 8123 --bind 127.0.0.1\r');
+  const event = await nextEvent((e) => e.type === 'ports' && e.ports.some((p) => p.port === 8123), 60_000);
+  const entry = event.ports.find((p) => p.port === 8123);
+  assert.equal(entry.name, 'python3');
+  const response = await httpGet(8123, '/index.html');
+  assert.equal(response.status, 200);
+  assert.match(new TextDecoder().decode(response.body), /preview ok/);
+  const listing = await httpGet(8123, '/missing');
+  assert.equal(listing.status, 404);
+  await assert.rejects(httpGet(8124), /Nothing is listening/);
+  d.session.write('\x03');
+  await nextEvent((e) => e.type === 'ports' && !e.ports.some((p) => p.port === 8123), 30_000);
+  d.session.close();
+});
+await step('ricedos CLI and xdg-open / notify-send / pbcopy reach the desktop', async () => {
+  const e = shell();
+  await e.opened;
+  e.session.write('ricedos notify "Build done" "all green"; echo "RC=$?"\r');
+  const notify = await nextEvent((ev) => ev.type === 'cli' && ev.request.cmd === 'notify');
+  assert.deepEqual(notify.request.args, ['Build done', 'all green']);
+  assert.equal(notify.uid, 1000);
+  agent.reply(notify.id, true, 'shown');
+  await e.until(/shown\r\nRC=0/);
+  e.session.write('cd /etc && xdg-open hostname; echo "RC=$?"\r');
+  const open = await nextEvent((ev) => ev.type === 'cli' && ev.request.cmd === 'open');
+  assert.deepEqual(open.request.args, ['/etc/hostname']);
+  agent.reply(open.id, false, 'no such app');
+  await e.until(/no such app\r\nRC=1/);
+  e.session.write('printf "line1\\nline2" | pbcopy; notify-send -u critical Title Body; echo DONE_CLI\r');
+  const copy = await nextEvent((ev) => ev.type === 'cli' && ev.request.cmd === 'copy');
+  assert.equal(copy.request.stdin, 'line1\nline2');
+  agent.reply(copy.id, true, '');
+  const shim = await nextEvent((ev) => ev.type === 'cli' && ev.request.cmd === 'notify');
+  assert.deepEqual(shim.request.args, ['Title', 'Body']);
+  agent.reply(shim.id, true, '');
+  await e.until('DONE_CLI');
+  e.session.close();
 });
 console.log(`agent traffic: ${agent.bytesOut} bytes out, ${agent.bytesIn} bytes in`);
 await vm.stop();
