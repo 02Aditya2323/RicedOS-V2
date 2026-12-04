@@ -1,0 +1,252 @@
+/* ==========================================================================
+   Boot screen: emblem with a progress ring, a step timeline, the live kernel
+   console and the real elapsed time. Builds on the .boot-* rules in shell.css.
+   Opaque background, no full-screen blur: the emulator needs the CPU while it boots.
+   ========================================================================== */
+
+.boot-screen {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 28%, color-mix(in srgb, var(--accent-color) 14%, transparent), transparent 70%),
+    radial-gradient(ellipse 80% 50% at 50% 110%, color-mix(in srgb, var(--accent-color) 8%, transparent), transparent 70%),
+    linear-gradient(180deg, #05070e, #0a0e19);
+}
+.boot-card {
+  width: min(660px, 100%);
+  gap: 16px;
+  animation: boot-rise 0.5s var(--ease-out) both;
+}
+
+/* ---------- Header --------------------------------------------------------- */
+.boot-brand {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+.boot-emblem {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  display: grid;
+  place-items: center;
+  color: var(--accent-color);
+}
+.boot-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.boot-ring circle {
+  fill: none;
+  stroke-width: 3;
+}
+.boot-ring .track {
+  stroke: rgba(255, 255, 255, 0.08);
+}
+.boot-ring .fill {
+  stroke: var(--accent-color);
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px var(--accent-glow));
+  transition: stroke-dashoffset 0.7s var(--ease-out);
+}
+.boot-screen.failed .boot-ring .fill {
+  stroke: var(--bad);
+}
+.boot-emblem .boot-logo {
+  filter: drop-shadow(0 0 12px var(--accent-glow));
+}
+.boot-title {
+  min-width: 0;
+}
+.boot-title strong {
+  display: block;
+  color: var(--text);
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+.boot-title > span {
+  display: block;
+  color: var(--text-dim);
+  font-size: 12.5px;
+}
+.boot-elapsed {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.boot-elapsed span {
+  color: var(--text-faint);
+  font: 600 9.5px var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.boot-elapsed strong {
+  color: var(--text);
+  font: 650 17px var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Steps ---------------------------------------------------------- */
+.boot-steps {
+  margin: 0;
+  padding: 10px 6px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.35);
+}
+.boot-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  color: var(--text-dim);
+  font-size: 12.5px;
+  transition: color 0.25s, background-color 0.25s, opacity 0.25s;
+}
+/* The rail joining the dots. */
+.boot-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 20px;
+  top: 25px;
+  height: calc(100% - 13px);
+  width: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.boot-step.ok:not(:last-child)::after {
+  background: color-mix(in srgb, var(--ok) 45%, transparent);
+}
+.boot-dot {
+  position: relative;
+  z-index: 1;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  background: #0b0f19;
+  color: #0b0f19;
+}
+.boot-step.ok .boot-dot {
+  border-color: transparent;
+  background: var(--ok);
+}
+.boot-step.fail .boot-dot {
+  border-color: transparent;
+  background: var(--bad);
+}
+.boot-step.wait {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+}
+.boot-step.wait .boot-dot {
+  border-color: color-mix(in srgb, var(--accent-color) 30%, transparent);
+  border-top-color: var(--accent-color);
+  animation: boot-spin 0.8s linear infinite;
+}
+.boot-step.todo {
+  opacity: 0.42;
+}
+.boot-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.boot-step .boot-time {
+  color: var(--text-faint);
+  font: 11px var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.boot-error {
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bad) 10%, transparent);
+  color: #ffc2cc;
+  font-size: 12px;
+  white-space: normal;
+}
+
+/* ---------- Kernel console --------------------------------------------------- */
+.boot-kernel {
+  margin: 0;
+  min-height: 0;
+  max-height: 0;
+  padding: 0 12px;
+  border-color: transparent;
+  opacity: 0;
+  transition: max-height 0.45s var(--ease-out), opacity 0.35s, padding 0.35s;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.boot-kernel.on {
+  max-height: 140px;
+  padding: 9px 12px 10px;
+  border-color: var(--line);
+  opacity: 1;
+}
+.boot-kernel-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 5px;
+  color: var(--text-faint);
+  font: 600 9.5px var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.boot-kernel > div:not(.boot-kernel-head) {
+  opacity: 0.75;
+}
+.boot-kernel > div:last-child {
+  color: var(--text-dim);
+  opacity: 1;
+}
+
+/* ---------- Progress and actions --------------------------------------------- */
+.boot-progress {
+  height: 4px;
+}
+.boot-actions span {
+  line-height: 1.45;
+}
+.boot-actions button {
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.boot-actions button:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+@keyframes boot-rise {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes boot-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 620px) {
+  .boot-brand { grid-template-columns: auto minmax(0, 1fr); }
+  .boot-elapsed { display: none; }
+  .boot-step .boot-time { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boot-card { animation: none; }
+  .boot-step.wait .boot-dot { animation-duration: 2.4s; }
+}
