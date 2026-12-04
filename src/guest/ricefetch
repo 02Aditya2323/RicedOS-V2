@@ -1,7 +1,7 @@
 #!/bin/bash
 # ricefetch: system summary for RicedOS (a real kernel inside v86, inside your browser).
 # Pure bash builtins: every extra process costs ~100 ms in the emulator.
-c1=$'\e[38;5;111m' c2=$'\e[38;5;183m' c3=$'\e[38;5;150m' dim=$'\e[38;5;244m' b=$'\e[1m' r=$'\e[0m'
+c1=$'\e[38;5;208m' c2=$'\e[38;5;183m' c3=$'\e[38;5;150m' dim=$'\e[38;5;244m' b=$'\e[1m' r=$'\e[0m'
 while IFS='=' read -r key value; do [[ $key == PRETTY_NAME ]] && os=${value//\"/}; done < /etc/os-release
 read -r kernel < /proc/sys/kernel/osrelease
 read -r up _ < /proc/uptime; up=${up%.*}
@@ -25,14 +25,15 @@ info=(
   ""
   "$(for i in 0 1 2 3 4 5 6 7; do printf '\e[4%sm   ' "$i"; done)${r}"
 )
+o=$'\e[38;5;208m' y=$'\e[38;5;220m' g=$'\e[38;5;64m'
 logo=(
-  "${c3}      .--.      ${r}"
-  "${c3}     |o_o |     ${r}"
-  "${c3}     |:_/ |     ${r}"
-  "${c3}    //   \\ \\    ${r}"
-  "${c3}   (|     | )   ${r}"
-  "${c3}  /'\\_   _/\`\\   ${r}"
-  "${c3}  \\___)=(___/   ${r}"
+  "${g}       )        ${r}"
+  "${o}   .-'${g}(${o}'-.      ${r}"
+  "${o}  /  ${y}^   ^${o}  \\   ${r}"
+  "${o} |   ${y}  ^  ${o}   |  ${r}"
+  "${o} | ${y}\\/\\/\\/\\/\\${o} |  ${r}"
+  "${o}  \\         /   ${r}"
+  "${o}   '-.___.-'    ${r}"
 )
 for i in "${!info[@]}"; do
   printf '%s  %s\n' "${logo[$i]:-                }" "${info[$i]}"
