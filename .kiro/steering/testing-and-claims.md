@@ -16,7 +16,7 @@ this system.
 | --- | --- |
 | `test:guest` (13 checks) | PTY login, sudo, 200 KiB paste, 2.3 MB output, job control, requests, port events, TCP channels, `ricedos` CLI |
 | `test:network` | eth0 setup, DNS, HTTPS, refused port, 16 MiB download, upload, inbound TCP; `APT=1` adds apt and git |
-| `test:browser` (14 checks) | account, boot, terminal, bridge both ways, revision check, live Files, `/proc`, Monitor, tar, reload + journal, sudo, Web Preview, CLI → desktop, machine file |
+| `test:browser` (13 checks) | account, boot, terminal, bridge both ways, revision check, live Files, `/proc`, Monitor, tar, reload + journal, sudo, Web Preview, CLI → desktop, machine file |
 | `test:production` | `test:browser` against `npm run build` output |
 
 Rules:

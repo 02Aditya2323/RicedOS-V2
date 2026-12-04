@@ -45,7 +45,7 @@ keybindings.
 
 ```sh
 npx tsc --noEmit -p .
-npm run test:browser     # 14 checks in headless Brave/Chromium
+npm run test:browser     # 13 checks in headless Brave/Chromium
 ```
 
 Check a visual change by hand in a real browser window too: headless runs do not show

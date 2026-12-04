@@ -163,7 +163,8 @@ guest eth0 ─► virtio-net ─► v86 fake router (ARP, DHCP, ICMP, NTP, TCP s
   packet as half-close (the guest's FIN), and client CONTINUE 0/1 to pause and resume a
   remote while the guest still has megabytes to read. Plain Wisp servers work too.
 - **Relay safety.** WebSocket upgrades must come from a page this server served (allowed
-  Host, matching Origin: also stops DNS rebinding). Private, loopback, link-local and
+  Host, matching Origin: also stops DNS rebinding). An upgrade with no Origin is a script,
+  not a page, and is accepted only from a loopback peer (the Node test harness). Private, loopback, link-local and
   CGNAT destinations are refused unless `RICEDOS_RELAY_PRIVATE=1`; then
   `192.168.86.1:<port>` also reaches `localhost:<port>` on the server.
 - **Throughput.** v86's TCP sends one segment and waits for the guest's ACK; at MTU 1500
@@ -232,3 +233,16 @@ Everything that depends on v86 internals is in `src/runtime/` and typed in
 network adapter (`network_adapter`, `on_tcp_connection`, `tcp_conn`, `bus.listeners`,
 `TCPConnection.accept/write/close`).
 Re-validate these after upgrading v86 (`npm run test:guest && npm run test:browser`).
+
+## 11. Deployment
+
+One Docker image serves the desktop, the Debian 9p tree and the relay from one origin
+(`Dockerfile`, `railway.json`):
+
+1. **rootfs stage** (Alpine): download WebVM's Debian 10 i386 ext2 image and run
+   `tools/prepare-rootfs.sh` to produce `fs.json` and the content-addressed files.
+2. **build stage** (Node): `npm ci`, copy the tree into `public/debian-9p/`, `npm run build`.
+3. **runtime stage** (Node): `node server/serve.mjs` on `0.0.0.0:$PORT`.
+   `RICEDOS_ALLOWED_HOSTS` defaults to Railway's `RAILWAY_PUBLIC_DOMAIN`.
+
+The Debian tree is about 506 MB (14,736 files), well under Railway's 4 GB image limit.
