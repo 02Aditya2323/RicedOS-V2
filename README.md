@@ -2,39 +2,66 @@
 
 A riced Linux desktop that runs entirely in the browser, on a **real Linux kernel**
 booted on an **emulated x86 PC**. No server runs Linux for you: the browser tab is the
-computer.
+computer. The RicedOS server only serves files and relays the VM's network traffic.
 
 ```text
-  RicedOS desktop (React)  ── windows, dock, launcher, Files, Code, Monitor, Settings
-          │  LinuxRuntime API (same API the CheerpX-era RicedOS used)
-          ▼
+  RicedOS desktop (React) ── windows, dock, launcher, Files, Code, Preview, Software, SQLite…
+          │  LinuxRuntime API                         ▲ service worker: /__guest/<port>/ → Linux
+          ▼                                           │
   Machine worker (its own thread)
    ├─ v86: x86 PC emulator, x86 → WebAssembly JIT
    │    └─ Linux 6.8.12 → Debian 10 i386, root = virtio-9p
-   ├─ shared 9p tree in JS memory  ◄── Files/Code read & write it directly
-   ├─ IndexedDB journal            ◄── every change survives reloads
-   └─ guest agent link (virtio-console) ── real PTYs, processes, Git, /proc
+   ├─ shared 9p tree in JS memory   ◄── Files/Code/Viewer/SQLite read & write it directly
+   ├─ IndexedDB journal (lazy)      ◄── every change survives reloads; exportable machine file
+   ├─ guest agent (virtio-console)  ── PTYs, processes, Git, /proc, TCP into Linux, events
+   └─ virtual router (net.ts)       ── virtio-net → Wisp relay (/wisp/) → the internet
 ```
 
-The desktop is the original RicedOS shell (from the CheerpX version), ported
-unchanged in look and behaviour: Hyprland-style windows and tiling, four workspaces,
-overview, launcher, dock, notifications, video wallpapers, rice presets, graphics
-levels, editable keybindings, local sign-in and lock screen, Files (Thunar-style),
-Code (CodeMirror with Git panel), Notes, System Monitor, snapshots and backups.
+The desktop is the original RicedOS shell (Hyprland-style windows and tiling, four
+workspaces, overview, launcher, dock, notifications, video wallpapers, rice presets,
+graphics levels, keybindings, local sign-in and lock screen), with a new icon set and
+top bar, plus apps that only make sense on this architecture.
 
-## What is new compared with the CheerpX version
+## Apps
 
-| | CheerpX RicedOS | RicedOS v2 |
-| --- | --- | --- |
-| Execution | CheerpX syscall translation | Full PC emulation (v86) with a real Linux 6.8 kernel |
-| Terminals | 6 virtual consoles + limited "command sessions" | Unlimited real PTYs: job control, resize, vim, htop-style apps |
-| Root access | none | `sudo` (passwordless, single-user VM) and a serial rescue console |
-| File manager I/O | Python helper per request (30–3000 ms) | Direct calls on the shared 9p tree (microseconds) |
-| Live updates | manual refresh | Files and Code follow changes Linux makes, in real time |
-| `/proc`, `/sys`, `/dev`, `/tmp` | not browsable | Browsable read-only in Files through the guest agent |
-| Persistence | CheerpX block overlay | Atomic inode + changed-file journal in IndexedDB |
-| Networking | Tailscale | v86 virtio-net: browser `fetch` (HTTP) or a Wisp relay (full TCP) |
-| Threading | emulator on the UI thread | emulator in a dedicated worker; the desktop stays smooth |
+| App | What it does |
+| --- | --- |
+| Terminal | Unlimited real bash PTYs: job control, resize, vim, htop, tmux |
+| Files | Finder-style: icon, list and column views, image thumbnails, Quick Look (Space), preview pane, Get Info, drag to move, drop to upload; follows Linux changes live; `/proc` browsable |
+| Code | CodeMirror editor with explorer, tabs and a Git panel |
+| Notes | Quick notes in your home folder |
+| System Monitor | Guest processes, memory, signals |
+| **Web Preview** | Web servers running in Linux (`python3 -m http.server`, Flask, Node, PHP…) in a desktop window, including servers bound to `localhost` |
+| **Software** | One-click install of curated Debian packages (git, htop, neovim, Go, Rust, ImageMagick, neofetch…) or anything in the archive, with live apt output |
+| **SQLite Studio** | SQLite compiled to WebAssembly, opening `.db` files that live in Linux; native-speed queries |
+| **Viewer** | Images (with folder navigation), video, audio, PDF, Markdown and HTML from Linux |
+
+## Linux ⇄ desktop
+
+Programs in Linux can drive the desktop:
+
+```sh
+python3 -m http.server 8000      # a notification offers "Open preview"
+ricedos preview 8000             # or open it directly
+xdg-open report.pdf              # Viewer; folders open in Files, .db in SQLite Studio
+ricedos notify "Build done" ok   # also: notify-send
+make 2>&1 | ricedos copy         # to the browser clipboard (also: pbcopy)
+ricedos theme                    # list rice presets; ricedos theme ember applies one
+ricedos wallpaper ~/moon.png     # any image or video file in Linux
+```
+
+`$BROWSER` is set, so `python -m webbrowser`, git and npm open links on the desktop too.
+
+## Networking
+
+Linux has a virtio network card. Its packets are handled by a small router in the
+browser (`src/runtime/net.ts`), which sends TCP and UDP through a **Wisp relay built
+into the RicedOS server** (same origin, `/wisp/`). So `apt install`, `pip`, `git clone`,
+`curl https://`, `ssh` and DNS all work out of the box. Settings → System → Network shows
+traffic and lets you choose another relay, browser `fetch()` (HTTP only), or offline.
+
+apt points at `archive.debian.org` (Debian 10 is archived) and ships with the image's
+package lists, so `sudo apt install git` works before any `apt update`.
 
 ## Run
 
@@ -43,68 +70,74 @@ npm install
 npm run assets:prepare          # verified kernel, BIOS, WASM, initrd
 # Only on a fresh checkout without public/debian-9p (needs Docker):
 npm run rootfs:prepare -- /absolute/path/to/linux.ext2
-npm run dev                     # http://localhost:5173
+npm run dev                     # http://localhost:5173 (desktop + relay)
 ```
 
-Create a local account on first visit; Linux boots behind the boot screen and the
-first terminal opens as `user@ricedos`. Production: `npm run build && npm run preview`.
+Production: `npm run build && npm run serve` (`http://127.0.0.1:8080`, desktop and relay
+from one Node server; `PORT`, `HOST`, `RICEDOS_ALLOWED_HOSTS` and
+`RICEDOS_RELAY_PRIVATE=1` configure it). `npm run preview` works too.
 
-Useful things to try in a terminal: `ricefetch`, `sudo -i`, `python3`, `gcc`,
-`vim`, `node`, `cat /proc/cpuinfo`. Open Files at `/proc` to browse the live kernel.
+Create a local account on first visit; Linux boots behind the boot screen and the first
+terminal opens as `user@ricedos`. Try `ricefetch`, `sudo -i`, `python3`, `gcc`, `vim`,
+`node`, `sudo apt install neofetch && neofetch`.
 
 The development handle `window.__ricedosRuntime` exposes the `LinuxRuntime` API in the
 browser console, for example `await __ricedosRuntime.listDirectory('/etc')`.
 
-## Measured (headless Brave, M-series Mac, production build)
+## Measured (production build, Apple Silicon)
 
-- Cold boot to a usable desktop and terminal: **8.7 s**. Reboot with restored
-  changes: **7.0 s**.
-- Downloaded before the desktop is ready: 13.5 MB of verified boot assets plus
-  24 Debian files (5.3 MB) of a 493 MB root filesystem. Everything else loads on use.
-- Guest agent throughput: a 200 KiB paste in ~1.5 s; 2.3 MB of terminal output in ~3–4 s.
+- Boot to a usable desktop: **9.8 s** on a first visit, **6.1 s** with saved changes.
+- HTTPS from Linux: `curl https://example.com` in 1.6–1.9 s (DNS 0.5 s, TLS handshake in
+  the emulated CPU ~1 s). Downloads ~3–4 MiB/s, uploads ~4 MiB/s.
+- `apt-get install git` 96 s; a small package ~25 s; `git clone` (HTTPS) 4.6 s.
+- Previews: a request to a server in Linux is answered in tens of milliseconds.
 
 Details and method: [TEST_RESULTS.md](TEST_RESULTS.md).
 
 ## Tests
 
 ```sh
-npm run test:guest        # boots the real VM in Node; checks the guest agent end to end
-npm run test:browser      # full desktop in headless Chromium/Brave (dev server)
+npm run test:guest        # real VM in Node: agent, PTYs, previews, ricedos CLI (13 checks)
+npm run test:network      # real VM + relay: DNS, HTTPS, throughput, inbound TCP (APT=1: apt + git)
+npm run test:browser      # full desktop in headless Brave/Chromium (14 checks)
 npm run test:production   # same suite against the production build
 npm run bench:boot        # boot timing and download counts
-npm run guest:build       # rebuild guest binaries (sudo, native agent) inside the VM
-npm run assets:check && npm run rootfs:check
+npm run guest:build       # rebuild guest binaries (agent, sudo, ricedos) inside the VM
+node tools/icon-sheet.mjs icons.html   # review the app icon set
 ```
-
-Tests use Brave when installed, otherwise Playwright's Chromium
-(`npx playwright install chromium`) or `BROWSER_EXECUTABLE`.
 
 ## Project layout
 
-- `src/App.tsx`, `src/components/`, `src/workspace/`, `src/styles/`: the RicedOS desktop.
+- `src/App.tsx`, `src/components/`, `src/workspace/`, `src/styles/`: the desktop.
+  `workspace/appIcons.ts` and `workspace/fileIcons.ts` are the app and file icon sets
+  (drawn for RicedOS, no third-party icon licences); `components/shell/` the bar, dock and
+  overlays; `components/settings/` the Settings pages; `components/files/` Quick Look.
 - `src/LinuxRuntime.ts`: the API every app uses; a client of the machine worker.
-- `src/runtime/`: the machine (`machine.ts`), 9p bridge (`fs.ts`), journal
-  (`journal.ts`), tar backups (`tar.ts`), agent protocol (`agent.ts`), worker
-  (`worker.ts`, `host.ts`). The only code that touches v86 internals.
-- `src/guest/`: files written into the Linux root before every boot: PID 1
-  (`rise-init`), the native agent (`agent.c`), the request helper (`agent.py`),
-  `sudo.c`, `ricefetch`, shell profile. Binaries are built in the guest itself.
+- `src/runtime/`: machine, 9p bridge, journal, network (`net.ts`), guest HTTP client
+  (`http.ts`), agent protocol, worker. The only code that touches v86 internals.
+- `src/guest/`: written into Linux before every boot: PID 1, the native agent
+  (`agent.c`), the request helper (`agent.py`), `sudo.c`, `ricedos.c`, apt config.
+- `server/`: the Wisp relay (`relay.mjs`) and the production server (`serve.mjs`).
+- `public/sw.js`: service worker (Debian file cache, `/__guest/` previews).
 - `tools/`: asset and rootfs preparation, tests, benchmarks, the Node VM harness.
 
 ## Deploying
 
-Any static host works if it serves `dist/` (or `public/` + build) with
-`Cross-Origin-Opener-Policy: same-origin`. Cross-origin isolation (COEP) is not
-needed: v86 does not use SharedArrayBuffer. The Debian tree is ~14,700 small
-content-addressed files under `debian-9p/base/`; serve them with long-lived cache
-headers. The service worker also caches them after first use.
+`npm run serve` behind a TLS proxy is the simplest complete deployment. For a static host
+(serving `dist/` with `Cross-Origin-Opener-Policy: same-origin`), run the relay elsewhere
+and set its `wss://` URL in Settings → Network, or Linux stays offline. The Debian tree
+is ~14,700 content-addressed files under `debian-9p/base/`: serve them with long cache
+lifetimes.
+
+The relay is an open TCP proxy for whoever can reach it, so it only accepts WebSocket
+connections from pages it served (Host and Origin checks) and refuses private and
+loopback destinations unless `RICEDOS_RELAY_PRIVATE=1`.
 
 ## Limits
 
-- 32-bit x86 only; the emulated CPU is roughly a fast Pentium III. Compiling large
-  projects is slow.
-- The image has no `git`; with networking on (Wisp relay) you can `sudo apt install git`.
-  The browser `fetch` backend only reaches HTTP sites that allow CORS.
-- Changes are kept per browser profile and origin. Clearing site data removes them;
-  download a home backup from Settings → System for durable copies.
+- 32-bit x86 only; the emulated CPU is roughly a fast Pentium III. apt and compilers
+  are slow; prefer installing several packages in one go.
+- Debian 10 is archived: no security updates.
+- Changes are kept per browser profile and origin. Export a machine file from
+  Settings → System to move or back up the whole Linux.
 - Open RicedOS in one tab at a time (enforced with a Web Lock).
