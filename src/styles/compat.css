@@ -1,0 +1,92 @@
+/* ==========================================================================
+   Cross-browser and cross-platform consistency (Chrome, Edge, Firefox, Safari;
+   macOS, Windows, Linux). Loaded after the app styles.
+   ========================================================================== */
+
+/* Thin, dark scrollbars everywhere. Windows draws wide light ones by default. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.18) padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.3);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Same text weight on every OS. */
+html {
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Browser autofill must not paint inputs yellow or white. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: currentColor;
+  -webkit-box-shadow: 0 0 0 1000px rgba(12, 14, 24, 0.96) inset;
+  box-shadow: 0 0 0 1000px rgba(12, 14, 24, 0.96) inset;
+  caret-color: currentColor;
+  transition: background-color 9999s ease-out 0s;
+}
+input:autofill {
+  box-shadow: 0 0 0 1000px rgba(12, 14, 24, 0.96) inset;
+}
+
+/* Edge and Safari draw their own reveal and clear buttons on password fields. */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+input[type="password"]::-webkit-credentials-auto-fill-button,
+input[type="password"]::-webkit-strong-password-auto-fill-button {
+  visibility: hidden;
+  position: absolute;
+  right: 0;
+}
+
+/* Firefox: native focus ring on buttons inside the shell is replaced by our own. */
+button::-moz-focus-inner {
+  border: 0;
+}
+
+/* Windows high-contrast mode: keep borders and focus visible. */
+@media (forced-colors: active) {
+  .bar,
+  .dock-shelf,
+  .desktop-window,
+  .login-card {
+    border: 1px solid CanvasText;
+  }
+}
+
+/* Safari only honours the prefixed user-select. */
+html,
+body,
+#root {
+  -webkit-user-select: none;
+}
+input,
+textarea,
+[contenteditable="true"],
+.cm-editor,
+.cm-content,
+.selectable {
+  -webkit-user-select: text;
+  user-select: text;
+}

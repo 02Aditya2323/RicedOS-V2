@@ -176,7 +176,14 @@ export class LinuxRuntime extends EventTarget {
     return new Error(message);
   }
   private async initialize() {
-    if (!navigator.locks) throw this.setFailure("This browser needs Web Locks support to protect the workspace.");
+    const missing = [
+      typeof WebAssembly === "undefined" && "WebAssembly",
+      typeof Worker === "undefined" && "Web Workers",
+      typeof indexedDB === "undefined" && "IndexedDB",
+      !navigator.locks && "Web Locks",
+    ].filter(Boolean);
+    if (missing.length)
+      throw this.setFailure(`This browser is missing ${missing.join(", ")}. Use a current Chrome, Edge, Firefox (121+) or Safari (16.4+).`);
     await new Promise<void>((resolve, reject) => {
       void navigator.locks.request("ricedos-rootfs-owner", { ifAvailable: true }, async (lock) => {
         if (!lock) { reject(this.setFailure("RicedOS is already open in another tab. Close that tab and reload.")); return; }

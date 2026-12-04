@@ -9,6 +9,7 @@
   min-height: 0;
   color: var(--text);
   font-size: 12.5px;
+  -webkit-user-select: none;
   user-select: none;
 }
 .fx button {
@@ -773,6 +774,7 @@
   font: 12px/1.55 var(--mono);
   white-space: pre-wrap;
   word-break: break-word;
+  -webkit-user-select: text;
   user-select: text;
 }
 .fx-ql-empty {
@@ -831,6 +833,7 @@
   font: inherit;
   outline: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-color) 18%, transparent);
+  -webkit-user-select: text;
   user-select: text;
 }
 .fx-sheet-error {

@@ -772,6 +772,7 @@ kbd {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.01));
   cursor: grab;
   touch-action: none;
+  -webkit-user-select: none;
   user-select: none;
 }
 .tiled-window .window-titlebar,
@@ -1198,6 +1199,7 @@ kbd {
   font-weight: 400;
   font-size: 16px;
   line-height: 1.2;
+  -webkit-user-select: text;
   user-select: text;
 }
 .launcher-search input::placeholder {
@@ -1851,6 +1853,7 @@ kbd {
   color: var(--text-faint);
   max-height: 118px;
   overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 30%);
   mask-image: linear-gradient(to bottom, transparent, #000 30%);
 }
 .boot-kernel div {

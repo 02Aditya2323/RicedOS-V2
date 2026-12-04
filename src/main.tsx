@@ -6,6 +6,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
 import "./index.css";
 import "./styles/shell.css";
+import "./styles/compat.css";
 
 // The service worker caches the content-addressed Debian files and serves previews of
 // web servers running in Linux (/__guest/<port>/), so it runs in development too.
