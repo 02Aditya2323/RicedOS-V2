@@ -6,6 +6,8 @@ import { LinuxRuntime, type ShellState } from "../LinuxRuntime";
 import { ClipboardCopy, ClipboardPaste, RotateCcw } from "lucide-react";
 import { notify } from "../workspace/notifications";
 
+const FONT = "'JetBrains Mono Variable', 'JetBrains Mono', Menlo, monospace";
+
 // Tokyo Night ANSI palette; foreground/white follow the user's terminal colour.
 const PALETTE = {
   black: "#15161e",
@@ -68,7 +70,7 @@ export function TerminalView({
       // Output comes from a real PTY (onlcr already applied); curses programs rely on bare \n.
       convertEol: false,
       fontSize: initial.current.fontSize,
-      fontFamily: "'JetBrains Mono Variable', 'JetBrains Mono', Menlo, monospace",
+      fontFamily: FONT,
       lineHeight: 1.15,
       cursorStyle: "bar",
       allowTransparency: true,
@@ -109,10 +111,36 @@ export function TerminalView({
         fitFrame = 0;
         try {
           addon.fit();
+          // Rounding (browser zoom, Windows display scaling, line height) can leave the
+          // rows a few pixels taller than the box, which clips the prompt line. Drop rows
+          // until the rendered screen fits.
+          const box = host.current;
+          const screen = terminal.element?.querySelector<HTMLElement>(".xterm-screen");
+          if (box && screen) {
+            const style = getComputedStyle(box);
+            const room = box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+            const cell = screen.offsetHeight / terminal.rows;
+            let rows = terminal.rows;
+            while (rows > 2 && rows * cell > room + 0.5) rows--;
+            if (rows !== terminal.rows) terminal.resize(terminal.cols, rows);
+          }
         } catch {}
       });
     };
     refit();
+    // xterm measures one character cell when it opens. If JetBrains Mono is still
+    // loading, it measures the fallback font, whose cells are shorter, so it fits one
+    // row too many and the last line is cut off. Re-measure once the font is ready.
+    const fonts = document.fonts;
+    const remeasure = () => {
+      if (disposed) return;
+      const family = terminal.options.fontFamily ?? FONT;
+      // A different string forces xterm to measure the cell again.
+      terminal.options.fontFamily = family === FONT ? `${FONT}, monospace` : FONT;
+      refit();
+    };
+    void fonts?.load(`${initial.current.fontSize}px 'JetBrains Mono Variable'`).then(remeasure, () => undefined);
+    fonts?.addEventListener?.("loadingdone", remeasure);
     const size = terminal.onResize(({ cols, rows }) => {
       clearTimeout(timer);
       timer = setTimeout(() => runtime.resizeTerminal(id, cols, rows), 120);
@@ -132,6 +160,7 @@ export function TerminalView({
       clearTimeout(timer);
       if (fitFrame) cancelAnimationFrame(fitFrame);
       observer.disconnect();
+      fonts?.removeEventListener?.("loadingdone", remeasure);
       size.dispose();
       runtime.closeTerminal(id);
       webgl?.dispose();
