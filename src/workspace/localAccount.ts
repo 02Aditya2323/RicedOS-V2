@@ -33,21 +33,27 @@ function accountStorage(): Promise<IDBDatabase> {
     };
     request.onerror = () => {
       storage = undefined;
-      reject(request.error);
+      reject(request.error ?? new Error("This browser blocked local storage (IndexedDB)."));
     };
   }));
 }
 
-async function storedDatabase(): Promise<Blob | null> {
+/** The saved database as bytes. Older builds stored a Blob; both are read. */
+async function storedDatabase(): Promise<Uint8Array | null> {
   const db = await accountStorage();
   return new Promise((resolve, reject) => {
     const request = db
       .transaction(STORE, "readonly")
       .objectStore(STORE)
       .get(KEY);
-    request.onsuccess = () =>
-      resolve(request.result instanceof Blob ? request.result : null);
-    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const value: unknown = request.result;
+      if (value instanceof Blob) value.arrayBuffer().then((b) => resolve(new Uint8Array(b)), reject);
+      else if (value instanceof ArrayBuffer) resolve(new Uint8Array(value));
+      else if (ArrayBuffer.isView(value)) resolve(new Uint8Array(value.buffer, value.byteOffset, value.byteLength));
+      else resolve(null);
+    };
+    request.onerror = () => reject(request.error ?? new Error("Cannot read local sign-in data."));
   });
 }
 
@@ -55,22 +61,19 @@ async function saveDatabase(data: Uint8Array): Promise<void> {
   const db = await accountStorage();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).put(
-      new Blob([new Uint8Array(data)], { type: "application/vnd.sqlite3" }),
-      KEY,
-    );
+    // Plain bytes, not a Blob: WebKit (Safari, private windows especially) can refuse
+    // to store Blobs in IndexedDB, while an ArrayBuffer works in every browser.
+    tx.objectStore(STORE).put(new Uint8Array(data).buffer, KEY);
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+    tx.onerror = () => reject(tx.error ?? new Error("Cannot save local sign-in data."));
     tx.onabort = () =>
       reject(tx.error || new Error("Account storage was interrupted."));
   });
 }
 
 async function openDatabase(): Promise<Database> {
-  const [SQL, blob] = await Promise.all([sqlEngine(), storedDatabase()]);
-  const db = blob
-    ? new SQL.Database(new Uint8Array(await blob.arrayBuffer()))
-    : new SQL.Database();
+  const [SQL, saved] = await Promise.all([sqlEngine(), storedDatabase()]);
+  const db = saved ? new SQL.Database(saved) : new SQL.Database();
   db.run(`CREATE TABLE IF NOT EXISTS local_profile (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     username TEXT NOT NULL,

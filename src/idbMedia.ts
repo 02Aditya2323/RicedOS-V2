@@ -23,12 +23,15 @@ function openMediaDB(): Promise<IDBDatabase> {
     };
   }));
 }
+/** Stored as { type, bytes }: WebKit can refuse Blobs in IndexedDB, plain bytes work everywhere. */
+interface StoredMedia { type: string; bytes: ArrayBuffer }
 async function mutate(key: string, blob?: Blob) {
   const db = await openMediaDB();
+  const value: StoredMedia | undefined = blob ? { type: blob.type, bytes: await blob.arrayBuffer() } : undefined;
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE_NAME, "readwrite");
     const store = tx.objectStore(STORE_NAME);
-    blob ? store.put(blob, key) : store.delete(key);
+    value ? store.put(value, key) : store.delete(key);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
     tx.onabort = () =>
@@ -44,7 +47,13 @@ export async function getMediaBlob(key: string): Promise<Blob | null> {
       .transaction(STORE_NAME, "readonly")
       .objectStore(STORE_NAME)
       .get(key);
-    req.onsuccess = () => resolve(req.result || null);
+    req.onsuccess = () => {
+      const value: unknown = req.result;
+      const stored = value as StoredMedia | null;
+      if (value instanceof Blob) resolve(value); // saved by an older build
+      else if (stored && stored.bytes instanceof ArrayBuffer) resolve(new Blob([stored.bytes], { type: stored.type }));
+      else resolve(null);
+    };
     req.onerror = () => reject(req.error);
   });
 }
