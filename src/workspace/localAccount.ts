@@ -7,7 +7,8 @@ const ITERATIONS = 210_000;
 let engine: Promise<SqlJsStatic> | undefined;
 let storage: Promise<IDBDatabase> | undefined;
 
-async function sqlEngine(): Promise<SqlJsStatic> {
+/** sql.js (SQLite compiled to WebAssembly), loaded once; also used by SQLite Studio. */
+export async function sqlEngine(): Promise<SqlJsStatic> {
   return (engine ??= Promise.all([
     import("sql.js"),
     import("sql.js/dist/sql-wasm.wasm?url"),
