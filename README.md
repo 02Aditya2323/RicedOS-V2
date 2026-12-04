@@ -61,6 +61,14 @@ On top of that Linux sits a desktop I built from scratch, inspired by Linux *ric
 | ![Files and terminal side by side](docs/assets/screen-files.jpg) **One filesystem**: `mkdir` in bash appears in Files | ![cmatrix installed with apt](docs/assets/screen-cmatrix.jpg) **Real internet**: `apt install cmatrix` |
 | ![System Monitor](docs/assets/screen-monitor.jpg) **System Monitor** with real guest processes | |
 
+
+## Architecture
+
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="RicedOS V2 system architecture" width="100%" />
+</p>
+
+
 ## Features
 
 ### A real machine
@@ -102,12 +110,6 @@ ricefetch                        # system summary
 ```
 
 `$BROWSER` is set, so `python -m webbrowser`, git and npm open links on the desktop too.
-
-## Architecture
-
-<p align="center">
-  <img src="docs/assets/architecture.svg" alt="RicedOS V2 system architecture" width="100%" />
-</p>
 
 | Layer | Runs in | Job |
 | --- | --- | --- |
@@ -256,7 +258,7 @@ folder holds:
   the agent protocol in sync across C, Python and TypeScript, and check that every
   published number is measured.
 
-The original `.kiro` folder was lost by accident and was rebuilt on 4 December 2026 from the code as built.
+
 
 ## Project layout
 
