@@ -15,8 +15,9 @@ graph TD
     P[presets.ts: RICE_PRESETS + Haunted] --> UP[usePersonalization]
     W[presets.ts: WALLPAPER_PRESETS + Midnight Graveyard] --> UP
     UP --> V["CSS variables on the root: --accent-color, --accent-glow, --window-bg, --glass-blur"]
-    UP --> A["data-rice=haunted on the desktop root"]
+    UP --> A["App.tsx: data-rice=haunted when the accent is Pumpkin"]
     A --> CSS[styles/haunted.css scoped rules]
+    A --> HL[HauntedLayer: bats, fog, embers]
     G[graphics.ts level] --> CSS
     RM[prefers-reduced-motion] --> CSS
     CLI[ricedos theme haunted] --> APP[App.tsx theme case] --> UP
@@ -30,7 +31,7 @@ graph TD
 2. **Scoped extras.** Effects beyond the variables (ghost mark, fog on the wallpaper,
    glowing dock indicator) live in `styles/haunted.css` under `[data-rice="haunted"]`, so
    choosing another preset removes them all.
-3. **Gradient wallpaper.** A CSS gradient costs no download and no decode, unlike a video.
+3. **SVG wallpaper.** One ~21 KB vector file: sharp at any size, far cheaper than a video.
 4. **Seasonal default only for new profiles.** Existing users keep their saved choice.
 5. **Pumpkin logo in `ricefetch`**, a shell script already in `src/guest/`: no rebuild of
    C binaries needed.
@@ -45,7 +46,7 @@ graph TD
 | Accent glow | `rgba(255, 122, 24, 0.45)` |
 | Glass | `rgba(18, 10, 28, 0.55)`, blur 14 px |
 | Terminal (Ghost Green) | `#b8f5a0`, glow `rgba(184, 245, 160, 0.4)` |
-| Wallpaper | `radial-gradient` moon over `linear-gradient(180deg, #0b0614, #1a0f2e 55%, #2a1440)` |
+| Wallpaper | `public/haunted.svg`: moon, bats, haunted house, graveyard, jack-o-lanterns |
 
 Check: `#b8f5a0` on `#120a1c` and `#ff7a18` on `#120a1c` both exceed 4.5:1.
 
@@ -53,8 +54,13 @@ Check: `#b8f5a0` on `#120a1c` and `#ff7a18` on `#120a1c` both exceed 4.5:1.
 
 - `src/workspace/presets.ts`: Haunted Rice_Preset, Midnight Graveyard wallpaper, Pumpkin
   accent, Ghost Green terminal colour.
-- `src/workspace/usePersonalization.ts`: set `data-rice` on the desktop root; Seasonal
-  Default for profiles with no saved personalization.
+- `src/workspace/haunted.ts` (new): the preset values, `isHauntedAccent`, `hauntedSaved`.
+- `src/workspace/usePersonalization.ts`: Seasonal Default for profiles with no saved
+  personalization.
+- `src/App.tsx`: `data-rice` on `.desktop-environment` from the accent; `applyRice`
+  switches to the Haunted wallpaper; `HauntedLayer` over the wallpaper.
+- `src/components/shell/HauntedLayer.tsx` (new): bats, fog, embers; `PumpkinMark`, `BatGlyph`.
+- `public/haunted.svg` (new, ~21 KB): the Midnight Graveyard wallpaper.
 - `src/styles/haunted.css` (new): ghost mark, fog layer, dock glow; disabled under the low
   Graphics_Level and `prefers-reduced-motion`.
 - `src/components/shell/BootScreen.tsx`, `src/components/LocalAuthGate.tsx`: use the

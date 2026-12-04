@@ -25,7 +25,7 @@ every existing preset keeps working.
 #### Acceptance Criteria
 
 1. THE presets module SHALL add a Rice_Preset named "Haunted" with a pumpkin-orange accent, a deep purple-black glass and a matching terminal colour.
-2. THE presets module SHALL add a Wallpaper_Preset "Midnight Graveyard" drawn as a CSS gradient, so it costs no download.
+2. THE presets module SHALL add a Wallpaper_Preset "Midnight Graveyard" drawn as one small SVG file (under 50 KB), so it costs almost no download.
 3. THE presets module SHALL add a "Pumpkin" accent and a "Ghost Green" terminal colour.
 4. WHEN the user runs `ricedos theme haunted` in Linux, THE desktop SHALL apply the Haunted_Preset.
 5. WHEN the user runs `ricedos theme`, THE CLI output SHALL list Haunted with the other presets.
