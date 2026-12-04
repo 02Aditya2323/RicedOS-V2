@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Image as ImageIcon, Settings2, LayoutGrid, Plus, X, Minus } from "lucide-react";
+import { Plus, X, Minus } from "lucide-react";
+import { AppIcon } from "../AppIcon";
 import { APPS, DOCK_APPS } from "../../workspace/apps";
 import type { AppKind, WindowItem } from "../../workspace/useDesktop";
 import { ContextMenu, type MenuEntry } from "./ContextMenu";
@@ -55,7 +56,6 @@ export function Dock({
       <div className="dock-shelf">
         {DOCK_APPS.map((kind) => {
           const app = APPS[kind];
-          const Icon = app.icon;
           const all = windows.filter((w) => w.kind === kind);
           const here = all.filter((w) => w.workspace === workspace);
           const focused = all.some((w) => w.id === activeId);
@@ -73,9 +73,7 @@ export function Dock({
               }}
               aria-label={`${app.label}${all.length ? `, ${all.length} open` : ""}`}
             >
-              <span className="dock-glyph">
-                <Icon size={22} strokeWidth={1.8} />
-              </span>
+              <AppIcon name={app.art} size={44} className="dock-art" />
               <span className="dock-label">
                 {app.label}
                 {all.length > 0 && <small>{all.length} open · right-click for more</small>}
@@ -91,17 +89,17 @@ export function Dock({
           );
         })}
         <span className="dock-sep" />
-        <button className="dock-tile" style={{ ["--app-tint" as string]: "#bb9af7" }} onClick={onWallpaper} aria-label="Wallpaper">
-          <span className="dock-glyph"><ImageIcon size={22} strokeWidth={1.8} /></span>
+        <button className="dock-tile" style={{ ["--app-tint" as string]: "#e7a6f2" }} onClick={onWallpaper} aria-label="Wallpaper">
+          <AppIcon name="wallpaper" size={44} className="dock-art" />
           <span className="dock-label">Wallpaper</span>
         </button>
-        <button className="dock-tile" style={{ ["--app-tint" as string]: "#ff9e64" }} onClick={onSettings} aria-label="Settings">
-          <span className="dock-glyph"><Settings2 size={22} strokeWidth={1.8} /></span>
+        <button className="dock-tile" style={{ ["--app-tint" as string]: "#c6cddb" }} onClick={onSettings} aria-label="Settings">
+          <AppIcon name="settings" size={44} className="dock-art" />
           <span className="dock-label">Settings</span>
         </button>
         <span className="dock-sep" />
-        <button className="dock-tile" style={{ ["--app-tint" as string]: "#c0caf5" }} onClick={onOverview} aria-label="Workspace overview">
-          <span className="dock-glyph"><LayoutGrid size={21} strokeWidth={1.8} /></span>
+        <button className="dock-tile" style={{ ["--app-tint" as string]: "#92b6ff" }} onClick={onOverview} aria-label="Workspace overview">
+          <AppIcon name="apps" size={44} className="dock-art" />
           <span className="dock-label">Overview</span>
         </button>
       </div>

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { ArrowRight, LockKeyhole, UserRound } from "lucide-react";
+import { RicedLogo } from "./AppIcon";
 import {
   createLocalProfile,
   localProfileName,
@@ -96,7 +97,7 @@ export function LocalAuthGate() {
           <div className="login-wallpaper" />
           <div className="login-shade" />
           <div className="login-brand">
-            <span className="login-brand-mark">R</span>
+            <span className="login-brand-mark"><RicedLogo size={20} /></span>
             <span>RicedOS</span>
             <small>Personal desktop</small>
           </div>

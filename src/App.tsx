@@ -19,6 +19,13 @@ import { FileManager } from "./components/FileManager";
 import { TextEditor } from "./components/TextEditor";
 const CodeEditor = lazy(() => import("./components/CodeEditor").then((module) => ({ default: module.CodeEditor })));
 const SystemMonitor = lazy(() => import("./components/SystemMonitor").then((module) => ({ default: module.SystemMonitor })));
+const PreviewApp = lazy(() => import("./components/PreviewApp").then((module) => ({ default: module.PreviewApp })));
+const ViewerApp = lazy(() => import("./components/ViewerApp").then((module) => ({ default: module.ViewerApp })));
+const SoftwareApp = lazy(() => import("./components/SoftwareApp").then((module) => ({ default: module.SoftwareApp })));
+const DatabaseApp = lazy(() => import("./components/DatabaseApp").then((module) => ({ default: module.DatabaseApp })));
+import { AppIcon } from "./components/AppIcon";
+import { startGuestBridge } from "./workspace/guestBridge";
+import type { GuestEvent } from "./LinuxRuntime";
 import "@xterm/xterm/css/xterm.css";
 import {
   Image as IconWallpaper,
@@ -39,6 +46,8 @@ import {
   Terminal as TerminalIcon,
   Monitor,
   Gauge,
+  Globe,
+  Cpu,
 } from "lucide-react";
 import { usePersonalization } from "./workspace/usePersonalization";
 import { isVideoMedia, RICE_PRESETS } from "./workspace/presets";
@@ -59,7 +68,7 @@ import { useGraphics } from "./workspace/graphics";
 const HOME_NOTES = "/home/user/ricedos-notes.txt";
 const ALT_NOTES = "/home/user/ricedos-notes-2.txt";
 const FALLBACK_NOTES = "/tmp/ricedos-notes-user.txt";
-type SettingsTab = "wallpaper" | "appearance" | "terminal" | "keyboard" | "system";
+import type { SettingsTab } from "./workspace/usePersonalization";
 
 function App({
   username,
@@ -125,6 +134,28 @@ function App({
     if (existing) desktop.focus(existing.id);
     else desktop.open("monitor");
   };
+  const openPreview = (port?: number, path = "/") => {
+    const target = port ? `${port}${path.startsWith("/") ? path : `/${path}`}` : "";
+    const existing = windows.find((win) => win.kind === "preview" && win.workspace === desktop.workspace && (!port || win.path.startsWith(`${port}/`) || win.path === ""));
+    if (existing && (!port || existing.path === target)) { desktop.focus(existing.id); return existing.id; }
+    return desktop.open("preview", target);
+  };
+  const openViewer = (path: string) => desktop.open("viewer", path);
+  const openSoftware = () => {
+    const existing = windows.find((win) => win.kind === "software");
+    if (existing) desktop.focus(existing.id);
+    else desktop.open("software");
+  };
+  const openDatabase = (path = "") => desktop.open("database", path);
+  /** Files and the CLI: folders in Files, media in the Viewer, databases in SQLite Studio, text in Code. */
+  const openPath = async (path: string) => {
+    const runtime = LinuxRuntime.getInstance();
+    const isFolder = await runtime.listDirectory(path).then(() => true, () => false);
+    if (isFolder) return openFiles(path);
+    if (/\.(sqlite3?|db3?)$/i.test(path)) return openDatabase(path);
+    const { viewable } = await import("./components/ViewerApp");
+    return viewable(path) ? openViewer(path) : openCode(path);
+  };
   const openNotes = () => {
     const saved = safeLocalStorageGet("weblinux_notes_path");
     desktop.open("editor", saved && [ALT_NOTES, FALLBACK_NOTES].includes(saved) ? saved : HOME_NOTES);
@@ -134,6 +165,10 @@ function App({
     else if (kind === "files") openFiles();
     else if (kind === "code") desktop.open("code");
     else if (kind === "editor") openNotes();
+    else if (kind === "preview") openPreview();
+    else if (kind === "software") openSoftware();
+    else if (kind === "database") openDatabase();
+    else if (kind === "viewer") openFiles();
     else desktop.open("monitor");
   };
   /** Dock behaviour: focus the app on this workspace, cycle through its windows, or launch it. */
@@ -182,7 +217,104 @@ function App({
     void runtime.initBase().catch(() => undefined);
     const restarted = () => notify("Guest agent restarted", { tone: "error", body: "Open terminals were closed. Files are unaffected." });
     runtime.addEventListener("agent-restart", restarted);
+    startGuestBridge();
     return () => { runtime.removeEventListener("status", update); runtime.removeEventListener("agent-restart", restarted); };
+  }, []);
+
+  // ---- Linux talking to the desktop: listening ports and `ricedos` commands -------
+  const knownPorts = useRef<Set<number> | null>(null);
+  const guestHandler = useRef<(event: GuestEvent) => void>(() => {});
+  guestHandler.current = (event) => {
+    const runtime = LinuxRuntime.getInstance();
+    if (event.type === "ports") {
+      const now = new Set(event.ports.map((p) => p.port));
+      // The first report is the baseline (sshd, databases...), so only later servers are announced.
+      if (knownPorts.current) {
+        for (const p of event.ports) {
+          if (knownPorts.current.has(p.port) || windows.some((w) => w.kind === "preview" && w.path.startsWith(`${p.port}/`))) continue;
+          notify(`${p.name || "A program"} is serving on port ${p.port}`, {
+            body: "Open it in a desktop window, or run: ricedos preview " + p.port,
+            action: { label: "Open preview", run: () => openPreview(p.port) },
+          });
+        }
+      }
+      knownPorts.current = now;
+      return;
+    }
+    if (event.type !== "cli") return;
+    const { id, request } = event;
+    const reply = (ok: boolean, text = "") => void runtime.replyGuest(id, ok, text).catch(() => undefined);
+    const args = request.args ?? [];
+    try {
+      switch (request.cmd) {
+        case "open": {
+          for (const target of args) {
+            const local = /^https?:\/\/(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]):(\d+)(\/[^#]*)?/.exec(target);
+            if (local) openPreview(Number(local[2]), local[3] || "/");
+            else if (/^(https?:|mailto:)/.test(target))
+              notify("Linux wants to open a link", { body: target, action: { label: "Open in a new tab", run: () => window.open(target, "_blank", "noopener,noreferrer") } });
+            else void openPath(target);
+          }
+          reply(true);
+          break;
+        }
+        case "preview": {
+          const port = Number(args[0]);
+          if (!(port > 0 && port < 65536)) { reply(false, "usage: ricedos preview <port> [path]"); break; }
+          openPreview(port, args[1] || "/");
+          reply(true);
+          break;
+        }
+        case "notify":
+          notify(args[0] || "Linux", { body: args.slice(1).join(" ") || undefined });
+          reply(true);
+          break;
+        case "copy": {
+          const text = request.stdin ?? args.join(" ");
+          const done = () => { notify("Copied from Linux", { body: `${text.length} characters are on your clipboard.`, duration: 2500 }); reply(true); };
+          navigator.clipboard.writeText(text).then(done, () => {
+            // Browsers allow clipboard writes only with focus or a click: ask for one.
+            notify("Linux wants to copy text", { body: text.length > 120 ? `${text.slice(0, 120)}…` : text, action: { label: "Copy", run: () => void navigator.clipboard.writeText(text) } });
+            reply(true, "Click Copy in the desktop notification to finish.");
+          });
+          break;
+        }
+        case "theme": {
+          const wanted = (args.join(" ") || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+          if (!wanted) { reply(true, RICE_PRESETS.map((p) => `${p.name.padEnd(18)} ${p.description}`).join("\n")); break; }
+          const preset = RICE_PRESETS.find((p) => p.name.toLowerCase().replace(/[^a-z0-9]/g, "") === wanted)
+            ?? RICE_PRESETS.find((p) => p.name.toLowerCase().replace(/[^a-z0-9]/g, "").startsWith(wanted));
+          if (!preset) { reply(false, `No theme called "${args.join(" ")}". Run ricedos theme to list them.`); break; }
+          setAccentColor(preset.accent);
+          setGlassOpacity(preset.opacity);
+          setGlassBlur(preset.blur);
+          setTermTextColor(preset.terminal);
+          reply(true, `Applied ${preset.name}.`);
+          break;
+        }
+        case "wallpaper": {
+          const target = args[0];
+          void runtime.download(target).then(async (blob) => {
+            const extension = target.split(".").pop()!.toLowerCase();
+            const type = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", avif: "image/avif", mp4: "video/mp4", webm: "video/webm" }[extension];
+            if (!type) { reply(false, "Use a PNG, JPEG, WebP, GIF, AVIF, MP4 or WebM file."); return; }
+            await personalization.storeUpload(new File([blob], target.split("/").pop()!, { type }));
+            reply(true, "Wallpaper changed.");
+          }, (error) => reply(false, error instanceof Error ? error.message : String(error)));
+          break;
+        }
+        default:
+          reply(false, `Unknown command: ${request.cmd}`);
+      }
+    } catch (error) {
+      reply(false, error instanceof Error ? error.message : String(error));
+    }
+  };
+  useEffect(() => {
+    const runtime = LinuxRuntime.getInstance();
+    const listener = (event: Event) => guestHandler.current((event as CustomEvent<GuestEvent>).detail);
+    runtime.addEventListener("guest-event", listener);
+    return () => runtime.removeEventListener("guest-event", listener);
   }, []);
 
   // ---- Keyboard shortcuts ---------------------------------------------------
@@ -319,6 +451,7 @@ function App({
         subtitle: app.description,
         group: "Applications",
         icon: app.icon,
+        art: app.art,
         tint: app.tint,
         hint: kind === "terminal" ? hint("terminal") : kind === "files" ? hint("files") : kind === "code" ? hint("code") : kind === "editor" ? hint("notes") : undefined,
         run: () => openNew(kind),
@@ -346,7 +479,9 @@ function App({
       { id: "act-appear", title: "Appearance settings", subtitle: "Accent colour, glass and blur", icon: Palette, keywords: "theme rice", run: () => openSettings("appearance") },
       { id: "act-term", title: "Terminal settings", subtitle: "Font size and colours", icon: SquareTerminal, run: () => openSettings("terminal") },
       { id: "act-keybind", title: "Edit keybindings", icon: Keyboard, run: () => openSettings("keyboard") },
-      { id: "act-storage", title: "Storage, backups and snapshots", subtitle: "Back up /home/user", icon: HardDrive, keywords: "system backup snapshot network", run: () => openSettings("system") },
+      { id: "act-storage", title: "Storage, backups and snapshots", subtitle: "Machine files, home backups, reset", icon: HardDrive, keywords: "system backup snapshot export import machine", run: () => openSettings("storage") },
+      { id: "act-network", title: "Network settings", subtitle: "Relay, browser fetch or offline", icon: Globe, keywords: "internet wifi relay apt", run: () => openSettings("network") },
+      { id: "act-about", title: "About this machine", subtitle: "Kernel, memory, rescue console", icon: Cpu, keywords: "system ram memory serial", run: () => openSettings("about") },
       { id: "act-reload", title: "Reload RicedOS", subtitle: "Restart the browser session", icon: RefreshCw, keywords: "restart reboot", run: () => location.reload() },
     ];
     for (const level of ["auto", "quality", "balanced", "performance"] as const)
@@ -419,7 +554,7 @@ function App({
     "divider",
     { label: "Change wallpaper…", icon: IconWallpaper, run: () => openSettings("wallpaper") },
     { label: "Appearance…", icon: Palette, run: () => openSettings("appearance") },
-    { label: "Settings…", icon: IconSettings, run: () => openSettings("system") },
+    { label: "Settings…", icon: IconSettings, run: () => openSettings("appearance") },
   ];
 
   return (
@@ -471,14 +606,13 @@ function App({
         isMuted={isMuted}
         volume={wallpaperVolume}
         launcherHint={hint("launcher")}
-        overviewHint={hint("overview")}
         onLauncher={() => setLauncherOpen(true)}
-        onOverview={() => setOverviewOpen(true)}
         onWorkspace={desktop.switchWorkspace}
         onToggleTiling={() => desktop.setTiled(!desktop.tiled)}
         onToggleMute={toggleMute}
         onShortcuts={() => setShowShortcuts(true)}
         onSettings={() => setShowSettings(!showSettings)}
+        onNetwork={() => openSettings("network")}
         onLock={onLock}
         onMonitor={openMonitor}
         username={username}
@@ -501,16 +635,15 @@ function App({
               { label: "Code", kind: "code", run: () => openCode() },
               { label: "Notes", kind: "editor", run: openNotes },
               { label: "Monitor", kind: "monitor", run: openMonitor },
+              { label: "Software", kind: "software", run: openSoftware },
+              { label: "Preview", kind: "preview", run: () => openPreview() },
             ] as const
-          ).map((item) => {
-            const Icon = APPS[item.kind].icon;
-            return (
-              <button key={item.label} className="desktop-icon" onClick={item.run} style={{ ["--app-tint" as string]: APPS[item.kind].tint }} title={APPS[item.kind].description}>
-                <span className="desktop-icon-glyph"><Icon size={24} strokeWidth={1.7} /></span>
-                <span className="desktop-icon-label">{item.label}</span>
-              </button>
-            );
-          })}
+          ).map((item) => (
+            <button key={item.label} className="desktop-icon" onClick={item.run} style={{ ["--app-tint" as string]: APPS[item.kind].tint }} title={APPS[item.kind].description}>
+              <AppIcon name={APPS[item.kind].art} size={50} className="desktop-icon-glyph" />
+              <span className="desktop-icon-label">{item.label}</span>
+            </button>
+          ))}
         </div>
 
         {windows.length > 0 && !windows.some((w) => w.workspace === desktop.workspace) && (
@@ -554,7 +687,8 @@ function App({
                 active={win.id === activeWindowId}
                 onTerminal={(path) => openTerminal(path)}
                 onCode={(path) => openCode(`${path.replace(/\/$/, "")}/`)}
-                onEdit={(path) => openCode(path)}
+                onEdit={(path) => void openPath(path)}
+                onEditCode={(path) => openCode(path)}
               />
             ) : win.kind === "code" ? (
               <Suspense fallback={<div className="app-empty">Loading Code…</div>}>
@@ -563,6 +697,22 @@ function App({
             ) : win.kind === "monitor" ? (
               <Suspense fallback={<div className="app-empty">Loading monitor…</div>}>
                 <SystemMonitor hidden={win.isMinimized || win.workspace !== desktop.workspace} />
+              </Suspense>
+            ) : win.kind === "preview" ? (
+              <Suspense fallback={<div className="app-empty">Loading…</div>}>
+                <PreviewApp initial={win.path} onTitle={(title) => desktop.retitle(win.id, title)} onTerminal={(command) => openTerminal("/home/user", command)} />
+              </Suspense>
+            ) : win.kind === "viewer" ? (
+              <Suspense fallback={<div className="app-empty">Loading…</div>}>
+                <ViewerApp path={win.path} onTitle={(title) => desktop.retitle(win.id, title)} onEdit={(path) => openCode(path)} />
+              </Suspense>
+            ) : win.kind === "software" ? (
+              <Suspense fallback={<div className="app-empty">Loading…</div>}>
+                <SoftwareApp onTerminal={(command) => openTerminal("/home/user", command)} />
+              </Suspense>
+            ) : win.kind === "database" ? (
+              <Suspense fallback={<div className="app-empty">Loading…</div>}>
+                <DatabaseApp path={win.path} onTitle={(title) => desktop.retitle(win.id, title)} />
               </Suspense>
             ) : (
               <TextEditor

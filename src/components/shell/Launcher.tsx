@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AppIcon } from "../AppIcon";
+import type { IconName } from "../../workspace/appIcons";
 import type { LucideIcon } from "lucide-react";
 import { Search, CornerDownLeft } from "lucide-react";
 
@@ -8,6 +10,8 @@ export interface LauncherItem {
   subtitle?: string;
   group: string;
   icon: LucideIcon;
+  /** Colour app icon, shown instead of the glyph for applications. */
+  art?: IconName;
   tint?: string;
   keywords?: string;
   hint?: string;
@@ -137,9 +141,13 @@ export function Launcher({
                   onPointerMove={() => i !== index && setIndex(i)}
                   onClick={() => run(item)}
                 >
-                  <span className="launcher-icon" style={{ ["--tint" as string]: item.tint ?? "var(--accent-color)" }}>
-                    <Icon size={17} />
-                  </span>
+                  {item.art ? (
+                    <AppIcon name={item.art} size={34} className="launcher-art" />
+                  ) : (
+                    <span className="launcher-icon" style={{ ["--tint" as string]: item.tint ?? "var(--accent-color)" }}>
+                      <Icon size={17} />
+                    </span>
+                  )}
                   <span className="launcher-text">
                     <strong>{item.title}</strong>
                     {item.subtitle && <small>{item.subtitle}</small>}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { desktopBounds, type WindowItem } from "../../workspace/useDesktop";
 import { APPS } from "../../workspace/apps";
+import { AppIcon } from "../AppIcon";
 
 export function Overview({
   windows,
@@ -118,7 +119,7 @@ export function Overview({
                       </button>
                     </div>
                     <div className="overview-win-body">
-                      <Icon size={22} />
+                      <AppIcon name={app.art} size={34} />
                     </div>
                   </div>
                 );

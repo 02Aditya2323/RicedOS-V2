@@ -6,12 +6,12 @@ import {
   safeLocalStorageGet,
 } from "../idbMedia";
 import { isVideoMedia } from "./presets";
+export type SettingsTab = "appearance" | "wallpaper" | "terminal" | "keyboard" | "network" | "storage" | "about" | "account";
+
 export function usePersonalization() {
   // Settings & Rice State
   const [showSettings, setShowSettings] = useState(false);
-  const [settingsTab, setSettingsTab] = useState<
-    "wallpaper" | "appearance" | "terminal" | "keyboard" | "system"
-  >("wallpaper");
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>("appearance");
   const [wallpaper, setWallpaper] = useState<string>(
     () => safeLocalStorageGet("weblinux_wallpaper") || "/wallpaper.mp4",
   );
@@ -283,6 +283,7 @@ export function usePersonalization() {
     setTermTextColor,
     mediaError,
     setMediaError,
+    storeUpload,
     customWallpaperUrl,
     setCustomWallpaperUrl,
     fileInputRef,

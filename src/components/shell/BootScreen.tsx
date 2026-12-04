@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { RotateCw } from "lucide-react";
-import { IconTux } from "../../icons";
+import { RicedLogo } from "../AppIcon";
 import { LinuxRuntime } from "../../LinuxRuntime";
 
 type Step = { label: string; stage: number };
@@ -74,7 +74,7 @@ export function BootScreen({ status, username }: { status: string; username: str
     <div className={`boot-screen ${leaving ? "leaving" : ""}`} role="status" aria-live="polite">
       <div className="boot-card">
         <div className="boot-brand">
-          <IconTux size={34} />
+          <RicedLogo size={36} className="boot-logo" />
           <div>
             <strong>RicedOS</strong>
             <span>Linux on an emulated x86 PC · running in your browser</span>

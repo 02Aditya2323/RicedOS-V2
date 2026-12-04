@@ -1,6 +1,7 @@
 import { useState, type ReactNode, type PointerEvent } from "react";
 import { desktopBounds, type WindowItem } from "../workspace/useDesktop";
 import { APPS } from "../workspace/apps";
+import { AppIcon } from "./AppIcon";
 
 type Geometry = Partial<Pick<WindowItem, "x" | "y" | "width" | "height">>;
 type SnapZone = "left" | "right" | "max" | null;
@@ -48,7 +49,6 @@ export function WindowFrame({
 }) {
   const [snap, setSnap] = useState<SnapZone>(null);
   const app = APPS[win.kind];
-  const Icon = app.icon;
   const draggable = !win.isMaximized && !tiled;
 
   const begin = (e: PointerEvent<HTMLElement>, edge?: Edge) => {
@@ -185,7 +185,7 @@ export function WindowFrame({
             />
           </div>
           <div className="window-title">
-            <Icon size={14} className="window-title-icon" />
+            <AppIcon name={app.art} size={16} className="window-title-icon" />
             <span>{win.title}</span>
           </div>
           <span className="window-kind">{app.label}</span>

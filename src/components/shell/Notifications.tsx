@@ -32,6 +32,7 @@ export function Toasts() {
             <div>
               <strong>{n.title}</strong>
               {n.body && <p>{n.body}</p>}
+              {n.action && <button className="toast-action" onClick={() => { dismissToast(n.id); n.action!.run(); }}>{n.action.label}</button>}
             </div>
             <button aria-label="Dismiss" onClick={() => dismissToast(n.id)}>
               <X size={14} />
@@ -74,6 +75,7 @@ export function NotificationCenter({ onClose }: { onClose: () => void }) {
               <div>
                 <strong>{n.title}</strong>
                 {n.body && <p>{n.body}</p>}
+                {n.action && <button className="toast-action" onClick={() => { n.action!.run(); onClose(); }}>{n.action.label}</button>}
               </div>
               <time>{ago(n.time)}</time>
             </div>

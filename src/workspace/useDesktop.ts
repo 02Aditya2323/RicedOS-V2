@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { safeLocalStorageGet, safeLocalStorageSet } from "../idbMedia";
-export type AppKind = "terminal" | "files" | "editor" | "code" | "monitor";
+export type AppKind = "terminal" | "files" | "editor" | "code" | "monitor" | "preview" | "viewer" | "software" | "database";
 export interface WindowItem {
   id: string;
   kind: AppKind;
@@ -78,15 +78,14 @@ export function useDesktop() {
         path,
         workspace,
         title:
-          kind === "terminal"
-            ? `Terminal ${n}`
-            : kind === "files"
-              ? "Files"
-              : kind === "code"
-                ? "Code"
-                : kind === "monitor"
-                  ? "System Monitor"
-                : path.split("/").pop()!,
+          kind === "terminal" ? `Terminal ${n}`
+            : kind === "files" ? "Files"
+              : kind === "code" ? "Code"
+                : kind === "monitor" ? "System Monitor"
+                  : kind === "preview" ? "Web Preview"
+                    : kind === "software" ? "Software"
+                      : kind === "database" && !path.includes(".") ? "SQLite Studio"
+                        : path.split("/").pop()!,
         x: Math.max(0, Math.min(70 + (n % 6) * 30, b.width - 740)),
         y: Math.max(0, Math.min(30 + (n % 6) * 24, b.height - 460)),
         width: Math.min(820, b.width),
@@ -155,6 +154,10 @@ export function useDesktop() {
     },
     [],
   );
+  /** Apps that know a better title (a page title, a file name) report it here. */
+  const retitle = useCallback((id: string, title: string) => {
+    setWindows((ws) => ws.map((w) => (w.id === id && w.title !== title ? { ...w, title } : w)));
+  }, []);
   const [viewport, setViewport] = useState(desktopBounds);
   useEffect(() => {
     const resize = () => setViewport(desktopBounds());
@@ -309,6 +312,7 @@ export function useDesktop() {
     minimize,
     maximize,
     geometry,
+    retitle,
     guard,
     tiled,
     setTiled,

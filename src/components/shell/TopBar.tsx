@@ -1,25 +1,31 @@
 import { useEffect, useState } from "react";
 import {
   Bell,
+  Columns3,
+  Gauge,
   Keyboard,
-  LayoutGrid,
   LockKeyhole,
-  Search,
+  RefreshCw,
+  Settings2,
   SlidersHorizontal,
   Volume2,
   VolumeX,
-  Cpu,
-  HardDrive,
-  Columns3,
-  AppWindow,
+  Wifi,
+  WifiOff,
 } from "lucide-react";
-import { IconTux } from "../../icons";
+import { AppIcon, RicedLogo } from "../AppIcon";
 import { useActivity, sparkPath } from "../../workspace/activity";
 import { useNotices, markAllRead } from "../../workspace/notifications";
+import { useGraphics, type GraphicsPreference } from "../../workspace/graphics";
 import { NotificationCenter } from "./Notifications";
 import { APPS } from "../../workspace/apps";
 import type { WindowItem } from "../../workspace/useDesktop";
+import { LinuxRuntime } from "../../LinuxRuntime";
 
+const GRAPHICS: GraphicsPreference[] = ["auto", "quality", "balanced", "performance"];
+const titleCase = (s: string) => s[0].toUpperCase() + s.slice(1);
+
+/** One floating bar: launcher + workspaces · clock · system status + control center. */
 export function TopBar({
   status,
   workspace,
@@ -29,14 +35,13 @@ export function TopBar({
   isMuted,
   volume,
   launcherHint,
-  overviewHint,
   onLauncher,
-  onOverview,
   onWorkspace,
   onToggleTiling,
   onToggleMute,
   onShortcuts,
   onSettings,
+  onNetwork,
   onLock,
   onMonitor,
   username,
@@ -49,130 +54,179 @@ export function TopBar({
   isMuted: boolean;
   volume: number;
   launcherHint: string;
-  overviewHint: string;
   onLauncher: () => void;
-  onOverview: () => void;
   onWorkspace: (n: number) => void;
   onToggleTiling: () => void;
   onToggleMute: () => void;
   onShortcuts: () => void;
   onSettings: () => void;
+  onNetwork: () => void;
   onLock: () => void;
   onMonitor: () => void;
   username: string;
 }) {
-  const [centerOpen, setCenterOpen] = useState(false);
+  const [panel, setPanel] = useState<"none" | "notices" | "control">("none");
   const notices = useNotices();
   const unread = notices.filter((n) => !n.read).length;
   useEffect(() => {
-    if (!centerOpen) return;
+    if (panel === "none") return;
     const close = (e: PointerEvent) => {
-      if (!(e.target instanceof Element) || !e.target.closest(".notification-center, .tb-clock, .tb-bell"))
-        setCenterOpen(false);
+      if (!(e.target instanceof Element) || !e.target.closest(".notification-center, .control-center, .bar-clock, .bar-bell, .bar-control"))
+        setPanel("none");
     };
+    const escape = (e: KeyboardEvent) => e.key === "Escape" && setPanel("none");
     document.addEventListener("pointerdown", close);
-    return () => document.removeEventListener("pointerdown", close);
-  }, [centerOpen]);
-  const toggleCenter = () => {
-    setCenterOpen((open) => {
-      if (!open) markAllRead();
-      return !open;
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", escape); };
+  }, [panel]);
+  const toggle = (next: "notices" | "control") => {
+    setPanel((open) => {
+      if (open !== next && next === "notices") markAllRead();
+      return open === next ? "none" : next;
     });
   };
   const running = status === "Linux running";
   const failed = status.startsWith("Linux failed");
-  const ActiveIcon = activeWin ? APPS[activeWin.kind].icon : AppWindow;
+  const network = useNetwork();
+  const online = network.mode !== "off" && network.state === "online";
 
   return (
     <header className="topbar">
-      <div className="tb-group">
-        <button className="tb-module tb-launcher" onClick={onLauncher} title={`Launcher (${launcherHint})`}>
-          <IconTux size={19} className="tb-logo" />
-          <span className="tb-brand">RicedOS</span>
-          <span className="tb-search">
-            <Search size={13} />
-            <kbd>{launcherHint}</kbd>
-          </span>
-        </button>
-        <nav className="tb-module tb-workspaces" aria-label="Workspaces">
-          {[1, 2, 3, 4].map((n) => {
-            const count = windows.filter((w) => w.workspace === n).length;
-            return (
-              <button
-                key={n}
-                className={`${workspace === n ? "current" : ""} ${count ? "occupied" : ""}`}
-                onClick={() => onWorkspace(n)}
-                aria-label={`Workspace ${n}${count ? `, ${count} windows` : ""}`}
-                aria-current={workspace === n ? "page" : undefined}
-                title={`Workspace ${n}${count ? ` · ${count} window${count > 1 ? "s" : ""}` : ""}`}
-              >
-                <span>{n}</span>
-              </button>
-            );
-          })}
-          <button className="tb-overview" onClick={onOverview} title={`Overview (${overviewHint})`} aria-label="Workspace overview">
-            <LayoutGrid size={15} />
+      <div className="bar">
+        <div className="bar-side">
+          <button className="bar-logo" onClick={onLauncher} title={`Search apps, files and commands (${launcherHint})`}>
+            <RicedLogo size={19} />
+            <span>RicedOS</span>
           </button>
-        </nav>
-        <div className="tb-module tb-window" title={activeWin?.path}>
-          <ActiveIcon size={15} />
-          <span>{activeWin ? activeWin.title : "Desktop"}</span>
-        </div>
-      </div>
-
-      <button className="tb-module tb-clock" onClick={toggleCenter} aria-expanded={centerOpen}>
-        <Clock />
-      </button>
-
-      <div className="tb-group tb-right">
-        {!running && (
-          <div className={`tb-module tb-status ${failed ? "failed" : "starting"}`} title={status}>
-            <span className="tb-status-dot" />
-            <span>{failed ? "Linux failed" : status.replace("...", "…")}</span>
+          <nav className="bar-ws" aria-label="Workspaces">
+            {[1, 2, 3, 4].map((n) => {
+              const count = windows.filter((w) => w.workspace === n).length;
+              return (
+                <button
+                  key={n}
+                  className={`${workspace === n ? "current" : ""} ${count ? "occupied" : ""}`}
+                  onClick={() => onWorkspace(n)}
+                  aria-label={`Workspace ${n}${count ? `, ${count} windows` : ""}`}
+                  aria-current={workspace === n ? "page" : undefined}
+                  title={`Workspace ${n}${count ? ` · ${count} window${count > 1 ? "s" : ""}` : ""}`}
+                >
+                  <i />
+                </button>
+              );
+            })}
+          </nav>
+          <div className="bar-window" title={activeWin?.path}>
+            {activeWin ? <><AppIcon name={APPS[activeWin.kind].art} size={16} /><span>{activeWin.title}</span></> : <span className="dim">Desktop</span>}
           </div>
-        )}
-        {running && <ActivityModule onClick={onMonitor} />}
-        <div className="tb-module tb-tray">
-          <button onClick={onToggleTiling} title={tiled ? "Tiling on: click to float windows" : "Floating: click to tile windows"} className={tiled ? "on" : ""} aria-label="Toggle tiling">
-            <Columns3 size={17} />
+        </div>
+
+        <button className="bar-clock" onClick={() => toggle("notices")} aria-expanded={panel === "notices"} title="Calendar and notifications">
+          <Clock />
+        </button>
+
+        <div className="bar-side bar-right">
+          {!running ? (
+            <span className={`bar-status ${failed ? "failed" : ""}`} title={status}>
+              <i />{failed ? "Linux failed" : status.replace("...", "…")}
+            </span>
+          ) : <Meter onClick={onMonitor} />}
+          <button className={`bar-icon ${online ? "" : "dim"}`} onClick={onNetwork} title={online ? `Online · ${network.address}` : network.mode === "off" ? "Linux is offline" : `Network: ${network.state}`} aria-label="Network settings">
+            {online ? <Wifi size={15} /> : <WifiOff size={15} />}
           </button>
-          <button onClick={onToggleMute} title={isMuted ? "Wallpaper sound muted" : `Wallpaper sound ${Math.round(volume * 100)}%`} aria-label={isMuted ? "Unmute" : "Mute"}>
-            {isMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+          <button className="bar-icon bar-bell" onClick={() => toggle("notices")} title="Notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
+            <Bell size={15} />
+            {unread > 0 && <span className="bar-badge" />}
           </button>
-          <button onClick={onShortcuts} title="Keyboard shortcuts" aria-label="Keyboard shortcuts">
-            <Keyboard size={17} />
+          <button className={`bar-icon bar-control ${panel === "control" ? "open" : ""}`} onClick={() => toggle("control")} title="Control center" aria-label="Control center" aria-expanded={panel === "control"}>
+            <SlidersHorizontal size={15} />
           </button>
-          <button className="tb-bell" onClick={toggleCenter} title="Notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
-            <Bell size={17} />
-            {unread > 0 && <span className="tb-badge">{unread > 9 ? "9+" : unread}</span>}
-          </button>
-          <button onClick={onSettings} title="Settings" aria-label="Settings">
-            <SlidersHorizontal size={17} />
+          <button className="bar-avatar" onClick={() => toggle("control")} title={username} aria-label={`${username}: control center`}>
+            {username.slice(0, 1).toUpperCase() || "U"}
           </button>
         </div>
-        <button className="tb-module tb-user" onClick={onLock} title={`Lock ${username}'s desktop`}>
-          <span className="tb-avatar">{username.slice(0, 1).toUpperCase() || "U"}</span>
-          <LockKeyhole size={15} />
-        </button>
       </div>
-      {centerOpen && <NotificationCenter onClose={() => setCenterOpen(false)} />}
+      {panel === "notices" && <NotificationCenter onClose={() => setPanel("none")} />}
+      {panel === "control" && (
+        <ControlCenter
+          username={username}
+          running={running}
+          tiled={tiled}
+          isMuted={isMuted}
+          volume={volume}
+          online={online}
+          address={network.address}
+          close={() => setPanel("none")}
+          onToggleTiling={onToggleTiling}
+          onToggleMute={onToggleMute}
+          onShortcuts={onShortcuts}
+          onSettings={onSettings}
+          onNetwork={onNetwork}
+          onLock={onLock}
+        />
+      )}
     </header>
   );
 }
 
-function ActivityModule({ onClick }: { onClick: () => void }) {
+function useNetwork() {
+  const runtime = LinuxRuntime.getInstance();
+  const [network, setNetwork] = useState(runtime.getNetwork());
+  useEffect(() => {
+    const update = () => setNetwork(runtime.getNetwork());
+    runtime.addEventListener("network", update);
+    return () => runtime.removeEventListener("network", update);
+  }, [runtime]);
+  return network;
+}
+
+function ControlCenter(props: {
+  username: string; running: boolean; tiled: boolean; isMuted: boolean; volume: number; online: boolean; address: string;
+  close: () => void; onToggleTiling: () => void; onToggleMute: () => void; onShortcuts: () => void;
+  onSettings: () => void; onNetwork: () => void; onLock: () => void;
+}) {
+  const graphics = useGraphics();
+  const nextGraphics = GRAPHICS[(GRAPHICS.indexOf(graphics.preference) + 1) % GRAPHICS.length];
+  const run = (fn: () => void) => () => { props.close(); fn(); };
+  return (
+    <div className="control-center" role="dialog" aria-label="Control center" onPointerDown={(e) => e.stopPropagation()}>
+      <div className="cc-user">
+        <span className="bar-avatar large">{props.username.slice(0, 1).toUpperCase() || "U"}</span>
+        <div><strong>{props.username}</strong><small>{props.running ? "Linux running" : "Linux starting…"}</small></div>
+        <button onClick={run(props.onLock)} title="Lock screen" aria-label="Lock screen"><LockKeyhole size={15} /></button>
+      </div>
+      <div className="cc-tiles">
+        <button className={`cc-tile ${props.tiled ? "on" : ""}`} onClick={props.onToggleTiling}>
+          <Columns3 size={17} /><span><strong>Tiling</strong><small>{props.tiled ? "On" : "Floating"}</small></span>
+        </button>
+        <button className={`cc-tile ${!props.isMuted ? "on" : ""}`} onClick={props.onToggleMute}>
+          {props.isMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}<span><strong>Sound</strong><small>{props.isMuted ? "Muted" : `${Math.round(props.volume * 100)}%`}</small></span>
+        </button>
+        <button className={`cc-tile ${props.online ? "on" : ""}`} onClick={run(props.onNetwork)}>
+          {props.online ? <Wifi size={17} /> : <WifiOff size={17} />}<span><strong>Network</strong><small>{props.online ? props.address : "Offline"}</small></span>
+        </button>
+        <button className={`cc-tile ${graphics.level !== "performance" ? "on" : ""}`} onClick={() => graphics.setPreference(nextGraphics)} title={`Switch to ${titleCase(nextGraphics)}`}>
+          <Gauge size={17} /><span><strong>Graphics</strong><small>{titleCase(graphics.preference)}{graphics.preference === "auto" ? ` · ${graphics.level}` : ""}</small></span>
+        </button>
+      </div>
+      <div className="cc-actions">
+        <button onClick={run(props.onSettings)}><Settings2 size={15} /> Settings</button>
+        <button onClick={run(props.onShortcuts)}><Keyboard size={15} /> Shortcuts</button>
+        <button onClick={() => location.reload()}><RefreshCw size={15} /> Reload</button>
+      </div>
+    </div>
+  );
+}
+
+function Meter({ onClick }: { onClick: () => void }) {
   const activity = useActivity();
   const cpu = activity.samples.slice(-24).map((s) => s.cpu);
   return (
-    <button className="tb-module tb-activity" onClick={onClick} title={`Guest CPU ${activity.cpu}% · disk ${activity.disk}% busy · open System Monitor`}>
-      <Cpu size={15} />
-      <svg width="44" height="16" viewBox="0 0 44 16" aria-hidden>
-        <path d={sparkPath(cpu, 44, 16, true)} className="spark-area" />
-        <path d={sparkPath(cpu, 44, 16)} className="spark-line" />
+    <button className="bar-meter" onClick={onClick} title={`Guest CPU ${activity.cpu}% · disk ${activity.disk}% busy · open System Monitor`}>
+      <svg width="38" height="14" viewBox="0 0 38 14" aria-hidden>
+        <path d={sparkPath(cpu, 38, 14, true)} className="spark-area" />
+        <path d={sparkPath(cpu, 38, 14)} className="spark-line" />
       </svg>
-      <span className="tb-num">{activity.cpu}%</span>
-      <HardDrive size={15} className={activity.disk > 0 ? "busy" : ""} />
-      <span className="tb-num">{activity.disk}%</span>
+      <span>{activity.cpu}%</span>
     </button>
   );
 }
@@ -190,8 +244,8 @@ function Clock() {
   }, []);
   return (
     <>
-      <span className="tb-date">{now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}</span>
-      <span className="tb-time">{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+      <span className="bar-date">{now.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}</span>
+      <strong className="bar-time">{now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</strong>
     </>
   );
 }
