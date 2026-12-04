@@ -59,8 +59,9 @@ RicedOS server (`server/relay.mjs`, same origin, `/wisp/`). This makes `apt inst
 #### Acceptance Criteria
 
 1. WHEN a WebSocket upgrade arrives, THE Relay SHALL accept it only if the Host is in the allowed set and, when an Origin header is present, the Origin's host equals the Host.
-2. IF a stream targets a Private_Destination, THEN THE Relay SHALL refuse it unless `RICEDOS_RELAY_PRIVATE=1`.
-3. WHERE `RICEDOS_RELAY_PRIVATE=1`, THE Relay SHALL map `192.168.86.1:<port>` to `localhost:<port>` on the server.
+2. IF an upgrade has no Origin header and its TCP peer is not a loopback address, THEN THE Relay SHALL refuse it.
+3. IF a stream targets a Private_Destination, THEN THE Relay SHALL refuse it unless `RICEDOS_RELAY_PRIVATE=1`.
+4. WHERE `RICEDOS_RELAY_PRIVATE=1`, THE Relay SHALL map `192.168.86.1:<port>` to `localhost:<port>` on the server.
 
 ### Requirement 5: Status
 

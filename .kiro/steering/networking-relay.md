@@ -20,9 +20,9 @@ These checks in `relay.mjs` must never be removed or weakened:
 1. **Host and Origin check** (`hostAllowed`). The Host must be in the allowed set
    (`localhost`, loopback, `RICEDOS_ALLOWED_HOSTS`). When an Origin header is present it
    must equal that Host, which blocks other sites and DNS rebinding. A request with **no**
-   Origin (the Node test harness, CLI tools) passes on the Host check alone, so on a public
-   host any script can use the relay to reach public addresses. Keep this in mind before
-   widening it, and prefer tightening it for public deployments.
+   Origin is a script, not a browser, and is accepted only from a loopback peer
+   (`isLoopbackPeer`: the Node test harness, local tools). A script can still forge an
+   Origin header, so the relay is not authenticated: keep the private-destination block.
 2. **No private destinations.** Private, loopback, link-local and CGNAT addresses are
    refused unless `RICEDOS_RELAY_PRIVATE=1` (development only; never in a deployment).
 3. **No logging of payloads.** Log connection metadata only.

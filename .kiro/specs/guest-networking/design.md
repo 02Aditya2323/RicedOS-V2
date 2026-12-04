@@ -30,8 +30,9 @@ graph LR
    extensions fix TCP semantics (real refusals, half-close, backpressure) and are used
    only with our relay.
 3. **Origin + Host check instead of auth.** Browsers always send Origin, so other sites
-   cannot open the relay, and DNS rebinding fails the Host check. Non-browser clients
-   without Origin pass on Host alone (needed by the Node test harness).
+   cannot open the relay, and DNS rebinding fails the Host check. Clients without
+   Origin are accepted only from loopback (the Node test harness), so a public host is
+   not a free proxy for scripts that skip the header.
 4. **Default MTU 1500.** v86 sends one segment and waits for the ACK, giving ~3–4 MiB/s.
    Larger MTUs stall v86's receive path; measured, so the default stays.
 
@@ -75,13 +76,13 @@ interface NetStatus {
 
 *For any* destination in a private, loopback, link-local or CGNAT range, and `RICEDOS_RELAY_PRIVATE` unset, the stream is refused.
 
-**Validates: Requirements 4.2**
+**Validates: Requirements 4.3**
 
 ### Property 4: Foreign pages cannot use the relay
 
-*For any* WebSocket upgrade that carries an Origin whose host differs from the request's Host, or whose Host is not allowed, the upgrade is rejected. (Requests with no Origin are non-browser clients and pass on the Host check.)
+*For any* WebSocket upgrade that carries an Origin whose host differs from the request's Host, or whose Host is not allowed, the upgrade is rejected. Requests with no Origin are accepted only from a loopback peer.
 
-**Validates: Requirements 4.1**
+**Validates: Requirements 4.1, 4.2**
 
 ## Error Handling
 

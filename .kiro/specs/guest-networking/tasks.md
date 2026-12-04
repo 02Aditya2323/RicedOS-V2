@@ -18,7 +18,10 @@ TCP semantics and lock the relay down.
     - _Requirements: 2.1, 2.2_
   - [x] 2.2 Mount at `/wisp/` in the Vite plugin (dev/preview) and in `server/serve.mjs`
   - [x] 2.3 Host/Origin check; private-destination refusal; `RICEDOS_RELAY_PRIVATE` switch
-    - _Requirements: 4.1, 4.2, 4.3_
+    - _Requirements: 4.1, 4.3, 4.4_
+  - [x] 2.4 Refuse upgrades with no Origin unless the peer is loopback (`isLoopbackPeer`)
+    - Checked: a LAN peer with no Origin is refused (403); the old code accepted it
+    - _Requirements: 4.2_
 
 - [x] 3. Guest router (`src/runtime/net.ts`)
   - [x] 3.1 Map TCP flows to Wisp CONNECT; UDP to UDP streams; gateway DNS to resolver; other gateway ports RST

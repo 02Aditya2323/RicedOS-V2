@@ -11,6 +11,7 @@ grep -q "function isPrivateAddress" "$file"     || missing="$missing isPrivateAd
 grep -q "RICEDOS_RELAY_PRIVATE" "$file"         || missing="$missing RICEDOS_RELAY_PRIVATE switch"
 grep -q "const hostAllowed" "$file"             || missing="$missing hostAllowed() Host/Origin check"
 grep -q "req.headers.origin" "$file"            || missing="$missing Origin comparison"
+grep -q "isLoopbackPeer(req)" "$file"           || missing="$missing no-Origin loopback rule"
 grep -q "RICEDOS_ALLOWED_HOSTS" "$file"         || missing="$missing RICEDOS_ALLOWED_HOSTS"
 
 if [ -n "$missing" ]; then
