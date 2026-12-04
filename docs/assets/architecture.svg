@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1378" viewBox="0 0 1920 1378" role="img" aria-labelledby="title desc">
+<title id="title">RicedOS V2 — System architecture</title><desc id="desc">A real Linux VM runs in a dedicated browser worker. Browser desktop apps use LinuxRuntime to access one VirtIO 9P root filesystem, native guest agent PTYs and HTTP channels, and virtual networking. IndexedDB persists the filesystem. The only server duties are supplying assets and relaying network traffic.</desc>
+<defs>
+<marker id="ink-end" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#65756B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="ink-start" viewBox="0 0 10 10" refX="1.6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 9 1 L 1 5 L 9 9" fill="none" stroke="#65756B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="fs-end" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#3F745B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="fs-start" viewBox="0 0 10 10" refX="1.6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 9 1 L 1 5 L 9 9" fill="none" stroke="#3F745B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="agent-end" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#546C93" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="agent-start" viewBox="0 0 10 10" refX="1.6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 9 1 L 1 5 L 9 9" fill="none" stroke="#546C93" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="net-end" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#B86839" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="net-start" viewBox="0 0 10 10" refX="1.6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 9 1 L 1 5 L 9 9" fill="none" stroke="#B86839" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="asset-end" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="#898C83" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+<marker id="asset-start" viewBox="0 0 10 10" refX="1.6" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 9 1 L 1 5 L 9 9" fill="none" stroke="#898C83" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<rect x="0" y="0" width="1920" height="1378" rx="0" fill="#F8F7F2" stroke="none" stroke-width="1"/>
+<rect x="42" y="38" width="9" height="66" rx="4" fill="#60836A" stroke="none" stroke-width="1"/>
+<text x="71" y="73" fill="#20332A" font-family="DejaVu Sans, Arial, sans-serif" font-size="48" font-weight="700" text-anchor="start">RicedOS V2</text>
+<text x="73" y="108" fill="#65756B" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="400" text-anchor="start">Browser-native Linux  /  System architecture</text>
+<rect x="1456" y="47" width="420" height="31" rx="15" fill="#E2EADD" stroke="none" stroke-width="1"/>
+<text x="1666.0" y="68" fill="#335343" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="middle">REAL LINUX  ·  LOCAL COMPUTE</text>
+<rect x="36" y="145" width="1848" height="955" rx="22" fill="#FCFCF9" stroke="#829B87" stroke-width="2.5"/>
+<text x="60" y="176" fill="#50705A" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" text-anchor="start">USER DEVICE  /  BROWSER</text>
+<text x="1854" y="176" fill="#50705A" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="end">All Linux execution stays here</text>
+<rect x="62" y="191" width="1300" height="258" rx="15" fill="#F1F3ED" stroke="#D0D9CE" stroke-width="1.5"/>
+<text x="89" y="220" fill="#64766B" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" text-anchor="start">01</text>
+<text x="132" y="220" fill="#26372E" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700" text-anchor="start">MAIN THREAD · React + TypeScript</text>
+<rect x="62" y="490" width="1796" height="582" rx="15" fill="#F1F3ED" stroke="#D0D9CE" stroke-width="1.5"/>
+<text x="89" y="519" fill="#64766B" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" text-anchor="start">02</text>
+<text x="132" y="519" fill="#26372E" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700" text-anchor="start">DEDICATED MACHINE WEB WORKER</text>
+<rect x="90" y="235" width="1245" height="102" rx="10" fill="#FFFFFF" stroke="#BECBC0" stroke-width="1.5"/>
+<text x="112" y="263" fill="#24362B" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start">RicedOS desktop</text>
+<text x="1308" y="263" fill="#607267" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="end">Hyprland-style tiling · workspaces · themes · local account</text>
+<rect x="112" y="284" width="118" height="31" rx="15" fill="#E9EEE5" stroke="none" stroke-width="1"/>
+<text x="171.0" y="305" fill="#3E5546" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="middle">Terminal</text>
+<rect x="239" y="284" width="79" height="31" rx="15" fill="#E9EEE5" stroke="none" stroke-width="1"/>
+<text x="278.5" y="305" fill="#3E5546" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="middle">Files</text>
+<rect x="327" y="284" width="126" height="31" rx="15" fill="#E9EEE5" stroke="none" stroke-width="1"/>
+<text x="390.0" y="305" fill="#3E5546" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="middle">Code + Git</text>
+<rect x="462" y="284" width="159" height="31" rx="15" fill="#E9EEE5" stroke="none" stroke-width="1"/>
+<text x="541.5" y="305" fill="#3E5546" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="middle">Web Preview</text>
+<rect x="630" y="284" width="113" height="31" rx="15" fill="#E9EEE5" stroke="none" stroke-width="1"/>
+<text x="686.5" y="305" fill="#3E5546" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="middle">Software</text>
+<rect x="752" y="284" width="184" height="31" rx="15" fill="#E9EEE5" stroke="none" stroke-width="1"/>
+<text x="844.0" y="305" fill="#3E5546" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="middle">System Monitor</text>
+<rect x="945" y="284" width="168" height="31" rx="15" fill="#E9EEE5" stroke="none" stroke-width="1"/>
+<text x="1029.0" y="305" fill="#3E5546" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="middle">SQLite Studio</text>
+<rect x="1122" y="284" width="170" height="31" rx="15" fill="#E9EEE5" stroke="none" stroke-width="1"/>
+<text x="1207.0" y="305" fill="#3E5546" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="600" text-anchor="middle">Viewer / Notes</text>
+<path d="M710 337 V367" fill="none" stroke="#65756B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ink-end)" marker-start="url(#ink-start)"/>
+<rect x="90" y="368" width="1245" height="61" rx="10" fill="#E1E9DF" stroke="#A7BBA8" stroke-width="1.7"/>
+<text x="112" y="395" fill="#294535" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="700" text-anchor="start">LinuxRuntime API</text>
+<text x="112" y="417" fill="#4D6256" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Typed worker RPC · file-change events · terminal byte streams · single-tab Web Lock</text>
+<rect x="1389" y="235" width="441" height="194" rx="10" fill="#FFFFFF" stroke="#BCCBC0" stroke-width="1.6"/>
+<text x="1412" y="263" fill="#294535" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="700" text-anchor="start">Service Worker</text>
+<text x="1412" y="288" fill="#67786D" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Independent browser worker</text>
+<path d="M1412 300 H1807" fill="none" stroke="#D8DFD6" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1412" y="325" fill="#385972" font-family="DejaVu Sans Mono, monospace" font-size="20" font-weight="600" text-anchor="start">/__guest/&lt;port&gt;/…</text>
+<text x="1412" y="352" fill="#52675B" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Intercepts preview requests</text>
+<text x="1412" y="376" fill="#52675B" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Caches Debian assets</text>
+<text x="1412" y="400" fill="#52675B" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Routes via desktop guest bridge</text>
+<path d="M1335 291 H1389" fill="none" stroke="#546C93" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#agent-end)" marker-start="url(#agent-start)"/>
+<path d="M710 429 V527" fill="none" stroke="#65756B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ink-end)" marker-start="url(#ink-start)"/>
+<rect x="728" y="456" width="322" height="28" rx="4" fill="#F8F7F2" stroke="none" stroke-width="1"/>
+<text x="740" y="476" fill="#52675B" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="600" text-anchor="start">postMessage · RPC / events</text>
+<rect x="90" y="533" width="1740" height="64" rx="10" fill="#DCE7DC" stroke="#A9BCA9" stroke-width="1.6"/>
+<text x="112" y="561" fill="#294535" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="700" text-anchor="start">MachineHost + Machine</text>
+<text x="112" y="584" fill="#4D6256" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" text-anchor="start">Boot asset verification · VM lifecycle · lazy rootfs loading · guest initialization · worker orchestration</text>
+<path d="M285 597 V634" fill="none" stroke="#3F745B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fs-end)" marker-start="url(#fs-start)"/>
+<path d="M1005 597 V634" fill="none" stroke="#546C93" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#agent-end)" marker-start="url(#agent-start)"/>
+<path d="M1550 597 V634" fill="none" stroke="#B86839" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#net-end)" marker-start="url(#net-start)"/>
+<rect x="90" y="638" width="387" height="157" rx="12" fill="#FAFDF9" stroke="#85AA90" stroke-width="1.8"/>
+<text x="109" y="667" fill="#2D5940" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="start">Shared root filesystem</text>
+<text x="109" y="690" fill="#3F745B" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start">RootFS · v86 fs9p</text>
+<text x="109" y="721" fill="#415A4A" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">One tree for GUI + Linux</text>
+<text x="109" y="745" fill="#415A4A" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Direct reads / writes</text>
+<text x="109" y="769" fill="#415A4A" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Change feed · revision checks</text>
+<rect x="502" y="638" width="232" height="157" rx="12" fill="#FAFDF9" stroke="#85AA90" stroke-width="1.8"/>
+<text x="520" y="667" fill="#2D5940" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="start">Persistence</text>
+<text x="520" y="691" fill="#3F745B" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="600" text-anchor="start">IndexedDB journal</text>
+<text x="520" y="720" fill="#415A4A" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" text-anchor="start">Atomic save / restore</text>
+<text x="520" y="744" fill="#415A4A" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" text-anchor="start">Lazy file-body reads</text>
+<text x="520" y="768" fill="#415A4A" font-family="DejaVu Sans, Arial, sans-serif" font-size="16" font-weight="400" text-anchor="start">Machine import/export</text>
+<path d="M477 715 H502" fill="none" stroke="#3F745B" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fs-end)" marker-start="url(#fs-start)"/>
+<rect x="759" y="638" width="491" height="157" rx="12" fill="#F8FAFD" stroke="#92A5C1" stroke-width="1.8"/>
+<text x="781" y="667" fill="#334F7A" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="start">Guest agent bridge</text>
+<text x="781" y="690" fill="#546C93" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start">AgentClient · guest HTTP client</text>
+<text x="781" y="721" fill="#455A76" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">PTY I/O · processes · Git · system info</text>
+<text x="781" y="745" fill="#455A76" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">TCP channels to guest localhost</text>
+<text x="781" y="769" fill="#455A76" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Desktop events · live kernel folders</text>
+<rect x="1275" y="638" width="555" height="157" rx="12" fill="#FFFCF7" stroke="#D5A47B" stroke-width="1.8"/>
+<text x="1297" y="667" fill="#93502C" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="start">Virtual network router</text>
+<text x="1297" y="690" fill="#B86839" font-family="DejaVu Sans Mono, monospace" font-size="18" font-weight="600" text-anchor="start">GuestNetwork · net.ts</text>
+<text x="1297" y="721" fill="#6E5644" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Virtual NIC · TCP / UDP · DNS</text>
+<text x="1297" y="745" fill="#6E5644" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Wisp relay adapter · fetch / offline modes</text>
+<text x="1297" y="769" fill="#6E5644" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Real package installs, SSH, Git and HTTPS</text>
+<path d="M285 795 V850" fill="none" stroke="#3F745B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#fs-end)" marker-start="url(#fs-start)"/>
+<text x="300" y="825" fill="#3F745B" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="600" text-anchor="start">VirtIO 9P</text>
+<path d="M1005 795 V850" fill="none" stroke="#546C93" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#agent-end)" marker-start="url(#agent-start)"/>
+<text x="1020" y="825" fill="#546C93" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="600" text-anchor="start">VirtIO console</text>
+<path d="M1550 795 V850" fill="none" stroke="#B86839" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#net-end)" marker-start="url(#net-start)"/>
+<text x="1565" y="825" fill="#B86839" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="600" text-anchor="start">VirtIO net</text>
+<rect x="90" y="850" width="1740" height="200" rx="12" fill="#DBE5DA" stroke="#8DA88D" stroke-width="2"/>
+<text x="110" y="880" fill="#284634" font-family="DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" text-anchor="start">v86 · x86 PC emulator · WebAssembly JIT</text>
+<text x="1808" y="880" fill="#52675B" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="500" text-anchor="end">256–1024 MiB configurable RAM</text>
+<rect x="109" y="895" width="1702" height="135" rx="10" fill="#FFFFFF" stroke="#AEBDAE" stroke-width="1.5"/>
+<text x="130" y="922" fill="#244632" font-family="DejaVu Sans Mono, monospace" font-size="21" font-weight="700" text-anchor="start">REAL LINUX 6.8.12</text>
+<text x="1800" y="922" fill="#354F3E" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="600" text-anchor="end">Debian 10 i386 userspace</text>
+<path d="M129 936 H1790" fill="none" stroke="#D6E0D5" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M742 948 V1015" fill="none" stroke="#D6E0D5" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M1260 948 V1015" fill="none" stroke="#D6E0D5" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="132" y="961" fill="#315C43" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start">9P root mount</text>
+<text x="132" y="987" fill="#52675B" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">/  ·  shared in-memory tree</text>
+<text x="132" y="1011" fill="#52675B" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Files, packages, permissions</text>
+<text x="763" y="961" fill="#354F7A" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start">Native guest agent + userspace</text>
+<text x="763" y="987" fill="#52675B" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">PID 1 · C agent · Python helper</text>
+<text x="763" y="1011" fill="#52675B" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Bash PTYs · apps · ricedos CLI</text>
+<text x="1281" y="961" fill="#9A5831" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="700" text-anchor="start">Virtual NIC + Linux networking</text>
+<text x="1281" y="987" fill="#52675B" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">eth0 · TCP/IP stack · DNS</text>
+<text x="1281" y="1011" fill="#52675B" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Linux processes and web servers</text>
+<rect x="62" y="1155" width="1496" height="165" rx="15" fill="#F6EFE4" stroke="#CFB999" stroke-width="1.7"/>
+<text x="89" y="1184" fill="#9A7249" font-family="DejaVu Sans Mono, monospace" font-size="19" font-weight="700" text-anchor="start">03</text>
+<text x="132" y="1184" fill="#26372E" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700" text-anchor="start">RICEDOS SERVER · Node.js</text>
+<rect x="90" y="1198" width="698" height="96" rx="10" fill="#FFFCF7" stroke="#D5C1A4" stroke-width="1.5"/>
+<text x="110" y="1228" fill="#71553A" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="start">Static assets + boot files</text>
+<text x="110" y="1255" fill="#786955" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Kernel · BIOS · WASM · initrd · content-addressed rootfs</text>
+<rect x="1006" y="1198" width="524" height="96" rx="10" fill="#FFFCF7" stroke="#D6AC85" stroke-width="1.5"/>
+<text x="1028" y="1228" fill="#93502C" font-family="DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" text-anchor="start">Wisp WebSocket relay</text>
+<text x="1028" y="1255" fill="#786955" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Relays TCP / UDP traffic</text>
+<text x="1028" y="1279" fill="#786955" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="start">Host / Origin checks · destination filtering</text>
+<path d="M90 1246 H20 V565 H90" fill="none" stroke="#898C83" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#asset-end)" stroke-dasharray="7 6"/>
+<path d="M1830 713 H1870 V1127 H1268 V1198" fill="none" stroke="#B86839" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#net-end)" marker-start="url(#net-start)"/>
+<rect x="1448" y="1109" width="345" height="34" rx="3" fill="#F8F7F2" stroke="none" stroke-width="1"/>
+<text x="1621" y="1130" fill="#9D582F" font-family="DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="600" text-anchor="middle">Wisp v1 · WebSocket</text>
+<rect x="1593" y="1198" width="291" height="96" rx="12" fill="#FFFFFF" stroke="#D6AC85" stroke-width="1.6"/>
+<text x="1738" y="1229" fill="#93502C" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle">Internet</text>
+<text x="1738" y="1255" fill="#786955" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" text-anchor="middle">DNS · HTTPS · SSH</text>
+<path d="M1530 1246 H1593" fill="none" stroke="#B86839" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#net-end)" marker-start="url(#net-start)"/>
+<text x="60" y="1351" fill="#405448" font-family="DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="600" text-anchor="start">Linux runs on the user’s device. The server serves assets and relays network traffic; it does not host a Linux VM.</text>
+<text x="1857" y="1351" fill="#79877B" font-family="DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="500" text-anchor="end">RicedOS V2  /  Architecture</text>
+</svg>
