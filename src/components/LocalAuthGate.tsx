@@ -1,6 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { ArrowRight, LockKeyhole, UserRound } from "lucide-react";
 import { RicedLogo } from "./AppIcon";
+import { BatGlyph, HauntedLayer, PumpkinMark } from "./shell/HauntedLayer";
+import { hauntedSaved } from "../workspace/haunted";
+import { useGraphics } from "../workspace/graphics";
+import "../styles/haunted.css";
 import {
   createLocalProfile,
   localProfileName,
@@ -19,6 +23,9 @@ export function LocalAuthGate() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // The seasonal look follows the saved rice; a new browser starts Haunted.
+  const [haunted] = useState(hauntedSaved);
+  const graphics = useGraphics();
 
   useEffect(() => {
     let mounted = true;
@@ -93,23 +100,26 @@ export function LocalAuthGate() {
         </div>
       )}
       {!unlocked && (
-        <main className="login-screen">
+        <main className={`login-screen ${haunted ? "haunted" : ""}`} data-fx={graphics.level}>
           <div className="login-wallpaper" />
           <div className="login-shade" />
+          {haunted && graphics.level !== "performance" && <HauntedLayer />}
           <div className="login-brand">
-            <span className="login-brand-mark"><RicedLogo size={20} /></span>
+            <span className="login-brand-mark">{haunted ? <PumpkinMark size={22} /> : <RicedLogo size={20} />}</span>
             <span>RicedOS</span>
             <small>Personal desktop</small>
           </div>
           <form className="login-card" onSubmit={(event) => void submit(event)}>
             <div className="login-avatar">
-              <UserRound size={28} strokeWidth={1.6} />
+              {haunted ? <PumpkinMark size={34} /> : <UserRound size={28} strokeWidth={1.6} />}
             </div>
             <p className="login-eyebrow">
-              {create ? "FIRST-TIME SETUP" : "WELCOME BACK"}
+              {haunted ? "KIROWEEN · " : ""}{create ? "FIRST-TIME SETUP" : "WELCOME BACK"}
             </p>
             <h1>
-              {create ? "Make this desktop yours." : `Hello, ${profile}.`}
+              {create
+                ? haunted ? "Summon your desktop." : "Make this desktop yours."
+                : haunted ? `The night is young, ${profile}.` : `Hello, ${profile}.`}
             </h1>
             <p className="login-description">
               {create
@@ -183,7 +193,7 @@ export function LocalAuthGate() {
             </p>
           </form>
           <div className="login-corner">
-            RICE YOUR SPACE <span>✦</span>
+            {haunted ? <>SOMETHING WICKED THIS WAY BOOTS <span><BatGlyph size={16} /></span></> : <>RICE YOUR SPACE <span>✦</span></>}
           </div>
         </main>
       )}
