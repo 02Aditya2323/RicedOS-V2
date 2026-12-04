@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { AppIcon, RicedLogo } from "../AppIcon";
 import { BatGlyph, PumpkinMark } from "./HauntedLayer";
+import "../../styles/bar.css";
 import { useActivity, sparkPath } from "../../workspace/activity";
 import { useNotices, markAllRead } from "../../workspace/notifications";
 import { useGraphics, type GraphicsPreference } from "../../workspace/graphics";
@@ -134,16 +135,19 @@ export function TopBar({
               <i />{failed ? "Linux failed" : status.replace("...", "…")}
             </span>
           ) : <Meter onClick={onMonitor} />}
-          <button className={`bar-icon ${online ? "" : "dim"}`} onClick={onNetwork} title={online ? `Online · ${network.address}` : network.mode === "off" ? "Linux is offline" : `Network: ${network.state}`} aria-label="Network settings">
-            {online ? <Wifi size={15} /> : <WifiOff size={15} />}
-          </button>
-          <button className="bar-icon bar-bell" onClick={() => toggle("notices")} title="Notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
-            <Bell size={15} />
-            {unread > 0 && <span className="bar-badge" />}
-          </button>
-          <button className={`bar-icon bar-control ${panel === "control" ? "open" : ""}`} onClick={() => toggle("control")} title="Control center" aria-label="Control center" aria-expanded={panel === "control"}>
-            <SlidersHorizontal size={15} />
-          </button>
+          <div className="bar-tray">
+            <button className={`bar-icon bar-net ${online ? "online" : network.state === "connecting" ? "connecting" : "offline"}`} onClick={onNetwork} title={online ? `Online · ${network.address}` : network.mode === "off" ? "Linux is offline" : `Network: ${network.state}`} aria-label="Network settings">
+              {online ? <Wifi size={15} /> : <WifiOff size={15} />}
+              <span className="bar-net-dot" aria-hidden />
+            </button>
+            <button className="bar-icon bar-bell" onClick={() => toggle("notices")} title="Notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}>
+              <Bell size={15} />
+              {unread > 0 && <span className="bar-badge" />}
+            </button>
+            <button className={`bar-icon bar-control ${panel === "control" ? "open" : ""}`} onClick={() => toggle("control")} title="Control center" aria-label="Control center" aria-expanded={panel === "control"}>
+              <SlidersHorizontal size={15} />
+            </button>
+          </div>
           <button className="bar-avatar" onClick={() => toggle("control")} title={username} aria-label={`${username}: control center`}>
             {username.slice(0, 1).toUpperCase() || "U"}
           </button>
