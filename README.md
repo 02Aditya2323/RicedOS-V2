@@ -120,6 +120,7 @@ node tools/icon-sheet.mjs icons.html   # review the app icon set
 - `server/`: the Wisp relay (`relay.mjs`) and the production server (`serve.mjs`).
 - `public/sw.js`: service worker (Debian file cache, `/__guest/` previews).
 - `tools/`: asset and rootfs preparation, tests, benchmarks, the Node VM harness.
+- `.kiro/`: Kiro steering, specs and hooks (see `.kiro/README.md`). The original folder was lost by accident and was rebuilt on 4 December 2026 from the code as built.
 
 ## Deploying
 
