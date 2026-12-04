@@ -7,7 +7,8 @@
 //
 // Safety defaults:
 //  - Only pages served by this server may connect: the Host must be an allowed host and
-//    the Origin must match it. This also defeats DNS rebinding.
+//    the Origin must match it. This also defeats DNS rebinding. A request with no Origin
+//    (not a browser) is accepted only from this machine, for the test harness.
 //  - Private, loopback and link-local destinations are refused unless
 //    RICEDOS_RELAY_PRIVATE=1, so the VM cannot reach services on your machine or LAN.
 import dgram from "node:dgram";
@@ -41,6 +42,12 @@ export function isPrivateAddress(address) {
     return lower === "::" || lower === "::1" || /^f[cd]/.test(lower) || /^fe[89ab]/.test(lower) || lower.startsWith("ff");
   }
   return true;
+}
+
+/** True when the TCP peer of this request is this machine (127.0.0.0/8 or ::1). */
+export function isLoopbackPeer(req) {
+  const peer = String(req.socket?.remoteAddress ?? "").toLowerCase().replace(/^::ffff:/, "");
+  return peer === "::1" || (net.isIPv4(peer) && peer.startsWith("127."));
 }
 
 function frame(type, stream, payload) {
@@ -81,7 +88,10 @@ export function createRelay(options = {}) {
     const name = host.startsWith("[") ? host.slice(0, host.indexOf("]") + 1) : host.split(":")[0];
     if (!anyHost && !allowedHosts.has(name)) return false;
     const origin = req.headers.origin;
-    if (!origin) return true; // not a browser (Node test harness, CLI tools)
+    // Browsers always send Origin on a WebSocket upgrade. A request without one is a
+    // script, not a RicedOS page: allow it only from this machine (the Node test
+    // harness, local CLI tools), so a public deployment is not a free proxy for scripts.
+    if (!origin) return isLoopbackPeer(req);
     try { return new URL(origin).host === host; } catch { return false; }
   };
 
