@@ -1,0 +1,9 @@
+.git
+node_modules
+dist
+artifacts
+public/debian-9p
+tools/source-linux.ext2
+tools/legacy
+*.ext2
+.DS_Store
