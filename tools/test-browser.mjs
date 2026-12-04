@@ -105,6 +105,24 @@ try {
     assert(processes.some((p) => p.command.includes('bash')));
     assert(processes.some((p) => p.command.includes('agent.py')));
   });
+  await step('Web Preview: a server in Linux renders through the service worker', async () => {
+    await typeInTerminal("mkdir -p /tmp/www && echo '<title>t</title><h1>sw-preview-ok</h1><img src=\"/logo.svg\">' > /tmp/www/index.html && echo '<svg xmlns=\"http://www.w3.org/2000/svg\"/>' > /tmp/www/logo.svg && (cd /tmp/www && python3 -m http.server 8077 --bind 127.0.0.1 >/dev/null 2>&1 &)");
+    await page.waitForFunction((h) => globalThis[h].getPorts().some((p) => p.port === 8077), handle, { timeout: 60_000 });
+    await page.waitForFunction(() => navigator.serviceWorker?.controller, null, { timeout: 30_000 }).catch(() => {});
+    const tab = await context.newPage();
+    const assets = [];
+    tab.on('response', (r) => { if (r.url().includes('logo.svg')) assets.push(`${r.status()} ${new URL(r.url()).pathname}`); });
+    await tab.goto(`http://127.0.0.1:${PORT}/__guest/8077/`);
+    await tab.waitForSelector('text=sw-preview-ok', { timeout: 30_000 });
+    await tab.waitForTimeout(500);
+    assert(assets.some((a) => a.startsWith('200')), `absolute asset routed to the guest: ${assets}`);
+    await tab.close();
+  });
+  await step('ricedos CLI in Linux reaches the desktop (notify, xdg-open)', async () => {
+    await typeInTerminal('ricedos notify cli-check "from bash" && xdg-open /tmp/www/index.html');
+    await page.waitForSelector('.toast:has-text("cli-check")', { timeout: 30_000 });
+    await page.waitForSelector('.viewer-app', { timeout: 30_000 });
+  });
   await step('backup round trip: tar.gz archive and restore in JS', async () => {
     const folder = await rt(async ([h]) => {
       const r = globalThis[h];
@@ -134,6 +152,21 @@ try {
     await page.waitForTimeout(1500);
     await typeInTerminal('sudo sh -c "id -u > /root/uid; cp /root/uid /home/user/root-uid.txt; chown user /home/user/root-uid.txt"');
     assert.equal((await waitText('/home/user/root-uid.txt', '0')).trim(), '0');
+  });
+  await step('machine file: export, import, reload, same Linux', async () => {
+    await typeInTerminal('echo machine-roundtrip > ~/machine.txt');
+    await waitText('/home/user/machine.txt', 'machine-roundtrip');
+    const size = await rt(async ([h]) => {
+      const r = globalThis[h];
+      const blob = await r.exportMachine();
+      await r.importMachine(blob);
+      return blob.size;
+    }, [handle]);
+    assert(size > 1000, `machine file size ${size}`);
+    diagnostics = await signIn(false);
+    assert.equal((await readText('/home/user/machine.txt'))?.trim(), 'machine-roundtrip');
+    assert.equal((await readText('/home/user/persist.txt'))?.trim(), 'persisted-by-guest');
+    console.log(`   machine file ${(size / 1024).toFixed(0)} KiB`);
   });
   await page.screenshot({ path: 'artifacts/after-reload.png' });
   const unexpected = errors.filter((e) => !/favicon|ResizeObserver|WebGL|GPU stall/i.test(e));
