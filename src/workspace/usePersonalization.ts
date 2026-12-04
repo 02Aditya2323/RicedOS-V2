@@ -6,6 +6,7 @@ import {
   safeLocalStorageGet,
 } from "../idbMedia";
 import { isVideoMedia } from "./presets";
+import { HAUNTED, HAUNTED_WALLPAPER } from "./haunted";
 export type SettingsTab = "appearance" | "wallpaper" | "terminal" | "keyboard" | "network" | "storage" | "about" | "account";
 
 export function usePersonalization() {
@@ -13,7 +14,7 @@ export function usePersonalization() {
   const [showSettings, setShowSettings] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("appearance");
   const [wallpaper, setWallpaper] = useState<string>(
-    () => safeLocalStorageGet("weblinux_wallpaper") || "/wallpaper.mp4",
+    () => safeLocalStorageGet("weblinux_wallpaper") || HAUNTED_WALLPAPER,
   );
   const [wallpaperType, setWallpaperType] = useState<
     "video" | "image" | "gradient"
@@ -27,7 +28,7 @@ export function usePersonalization() {
       return savedType;
     }
     const savedWp =
-      safeLocalStorageGet("weblinux_wallpaper") || "/wallpaper.mp4";
+      safeLocalStorageGet("weblinux_wallpaper") || HAUNTED_WALLPAPER;
     if (isVideoMedia(savedWp)) return "video";
     if (
       savedWp.startsWith("linear-gradient") ||
@@ -53,17 +54,17 @@ export function usePersonalization() {
       : 0.8;
   });
   const [accentColor, setAccentColor] = useState<string>(
-    () => safeLocalStorageGet("weblinux_accent") || "#7aa2f7",
+    () => safeLocalStorageGet("weblinux_accent") || HAUNTED.accent,
   );
   const [glassOpacity, setGlassOpacity] = useState<number>(() => {
     const saved = safeLocalStorageGet("weblinux_opacity");
-    if (saved === null) return 0.25;
+    if (saved === null) return HAUNTED.opacity;
     const num = Number(saved);
     return Number.isFinite(num) ? Math.min(0.95, Math.max(0.05, num)) : 0.25;
   });
   const [glassBlur, setGlassBlur] = useState<number>(() => {
     const saved = safeLocalStorageGet("weblinux_blur");
-    if (saved === null) return 12;
+    if (saved === null) return HAUNTED.blur;
     const num = Number(saved);
     return Number.isFinite(num) ? Math.min(24, Math.max(0, num)) : 12;
   });
@@ -71,7 +72,7 @@ export function usePersonalization() {
     () => Number(safeLocalStorageGet("weblinux_fontsize")) || 13,
   );
   const [termTextColor, setTermTextColor] = useState<string>(
-    () => safeLocalStorageGet("weblinux_term_textcolor") || "#c0caf5",
+    () => safeLocalStorageGet("weblinux_term_textcolor") || HAUNTED.terminal,
   );
   const [mediaError, setMediaError] = useState("");
   const [customWallpaperUrl, setCustomWallpaperUrl] = useState("");

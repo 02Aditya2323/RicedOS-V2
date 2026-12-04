@@ -1,3 +1,5 @@
+import { HAUNTED, HAUNTED_WALLPAPER } from "./haunted";
+
 /**
  * Media Type Detection Heuristic
  *
@@ -26,6 +28,13 @@ export const isVideoMedia = (src: string, type?: string): boolean => {
 
 // Preset Wallpapers
 export const WALLPAPER_PRESETS = [
+  {
+    id: "midnight-graveyard",
+    name: "Midnight Graveyard",
+    value: HAUNTED_WALLPAPER,
+    thumb: HAUNTED_WALLPAPER,
+    type: "image",
+  },
   {
     id: "p3-live-video",
     name: "Persona 3 (Live Video)",
@@ -87,6 +96,7 @@ export const ACCENT_PRESETS = [
   { name: "Solar Amber", value: "#e0af68" },
   { name: "Cyber Cyan", value: "#7dcfff" },
   { name: "Crimson Coral", value: "#f7768e" },
+  { name: "Pumpkin", value: HAUNTED.accent },
 ];
 
 export const RICE_PRESETS = [
@@ -122,6 +132,7 @@ export const RICE_PRESETS = [
     blur: 0,
     terminal: "#f8fafc",
   },
+  HAUNTED,
 ] as const;
 
 // Terminal Text / Command Color Presets
@@ -142,4 +153,5 @@ export const TERMINAL_COLOR_PRESETS = [
   },
   { name: "Crisp White", value: "#f8fafc", glow: "rgba(248, 250, 252, 0.45)" },
   { name: "Hacker Emerald", value: "#00ff9f", glow: "rgba(0, 255, 159, 0.45)" },
+  { name: "Ghost Green", value: HAUNTED.terminal, glow: "rgba(184, 245, 160, 0.4)" },
 ];
