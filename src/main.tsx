@@ -7,9 +7,10 @@ import "@fontsource-variable/jetbrains-mono";
 import "./index.css";
 import "./styles/shell.css";
 
-// Cache the content-addressed Debian files so later boots and file opens are local.
-if ("serviceWorker" in navigator && import.meta.env.PROD)
-  void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((error) => console.warn("Offline cache unavailable", error));
+// The service worker caches the content-addressed Debian files and serves previews of
+// web servers running in Linux (/__guest/<port>/), so it runs in development too.
+if ("serviceWorker" in navigator)
+  void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch((error) => console.warn("Service worker unavailable", error));
 if (import.meta.env.DEV) void import("./LinuxRuntime").then(({ LinuxRuntime }) => {
   (window as unknown as { rice: unknown }).rice = LinuxRuntime.getInstance();
 });

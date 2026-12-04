@@ -2,8 +2,8 @@
 // Pure TypeScript with erasable syntax only, so Node tests can import it directly.
 
 export const FRAME = {
-  OPEN: 1, DATA: 2, RESIZE: 3, CLOSE: 4, REQUEST: 5, ATTACH: 6, PING: 7, SYNC: 8,
-  HELLO: 0x80, CREDIT: 0x81, OUTPUT: 0x82, OPENED: 0x83, EXIT: 0x84, RESPONSE: 0x85, PONG: 0x86, LOG: 0x87,
+  OPEN: 1, DATA: 2, RESIZE: 3, CLOSE: 4, REQUEST: 5, ATTACH: 6, PING: 7, SYNC: 8, CONNECT: 9, REPLY: 10,
+  HELLO: 0x80, CREDIT: 0x81, OUTPUT: 0x82, OPENED: 0x83, EXIT: 0x84, RESPONSE: 0x85, PONG: 0x86, LOG: 0x87, EVENT: 0x88,
 } as const;
 const HEADER = 9;
 /** v86 delivers each host chunk into one 4 KiB guest buffer and drops it if none is free. */
@@ -69,6 +69,8 @@ export class AgentClient {
   hello: AgentHello | null = null;
   /** Called when the guest agent (re)starts. A restart ends every open session. */
   onHello: (hello: AgentHello, restarted: boolean) => void = () => {};
+  /** Unsolicited messages from Linux: listening ports, `ricedos` commands. */
+  onEvent: (event: { type: string; [key: string]: unknown }) => void = () => {};
   bytesIn = 0;
   bytesOut = 0;
 
@@ -176,6 +178,8 @@ export class AgentClient {
       const result = this.json<{ ok: boolean; value?: unknown; error?: string }>(payload);
       if (result.ok) request.resolve(result.value);
       else request.reject(new Error(result.error || 'The guest request failed.'));
+    } else if (type === FRAME.EVENT) {
+      this.onEvent(this.json(payload));
     } else if (type === FRAME.HELLO) {
       const next = this.json<AgentHello>(payload);
       if (this.hello && this.hello.pid === next.pid) return; // A reply to SYNC, not a restart.
@@ -194,7 +198,26 @@ export class AgentClient {
   }
 
   // ---- API ----------------------------------------------------------------------
+  /** A TCP connection to 127.0.0.1:port inside Linux, made by the agent. */
+  connect(port: number): AgentSession {
+    const payload = new Uint8Array(2);
+    new DataView(payload.buffer).setUint16(0, port, true);
+    return this.channel((id) => frame(FRAME.CONNECT, id, payload));
+  }
+  /** Answer a `ricedos` command: "0 message" or "1 error". */
+  reply(id: number, ok: boolean, text: string) {
+    this.enqueue(frame(FRAME.REPLY, id, encoder.encode(`${ok ? 0 : 1} ${text}`)));
+  }
   open(options: SessionOptions): AgentSession {
+    // <cols u16><rows u16> cwd NUL user [NUL argv...], parsed by agent.c and agent.py.
+    const text = encoder.encode([options.cwd ?? "", options.user ?? "", ...(options.command ?? [])].join("\0"));
+    const payload = new Uint8Array(4 + text.length);
+    new DataView(payload.buffer).setUint16(0, options.cols, true);
+    new DataView(payload.buffer).setUint16(2, options.rows, true);
+    payload.set(text, 4);
+    return this.channel((id) => frame(FRAME.OPEN, id, payload));
+  }
+  private channel(opening: (id: number) => Uint8Array): AgentSession {
     const id = this.nextChannel++;
     const client = this;
     const session: AgentSession = {
@@ -211,13 +234,7 @@ export class AgentClient {
       onData: () => {}, onOpen: () => {}, onExit: () => {},
     };
     this.sessions.set(id, session);
-    // <cols u16><rows u16> cwd NUL user [NUL argv...], parsed by agent.c and agent.py.
-    const text = encoder.encode([options.cwd ?? "", options.user ?? "", ...(options.command ?? [])].join("\0"));
-    const payload = new Uint8Array(4 + text.length);
-    new DataView(payload.buffer).setUint16(0, options.cols, true);
-    new DataView(payload.buffer).setUint16(2, options.rows, true);
-    payload.set(text, 4);
-    this.enqueue(frame(FRAME.OPEN, id, payload));
+    this.enqueue(opening(id));
     return session;
   }
   request<T>(request: { op: string; [key: string]: unknown }, timeoutMs = 60_000): Promise<T> {

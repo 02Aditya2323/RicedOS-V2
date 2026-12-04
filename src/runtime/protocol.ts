@@ -1,7 +1,9 @@
 // Messages between the desktop (main thread) and the machine worker.
 import type { FileEntry } from "./fs";
 import type { JournalStatus } from "./journal";
-import type { NetworkConfig, Phase } from "./machine";
+import type { GuestPort, NetworkConfig, Phase } from "./machine";
+import type { GuestRequest, GuestResponse } from "./http";
+import type { NetStatus } from "./net";
 
 export interface TextFile { text: string; revision: string; path?: string; readOnly?: boolean }
 export interface GitChange { status: string; path: string; oldPath?: string }
@@ -18,6 +20,7 @@ export interface Diagnostics {
   memoryMB: number; bootedAt: number; journal: JournalStatus & { name: string };
   agentBytesIn: number; agentBytesOut: number; sessions: number; dirtyBytes: number; ninePReads: number;
   fetches: { count: number; bytes: number; totalMs: number; beforeReady: number; cacheHits: number; unique: number };
+  network: NetStatus;
 }
 export interface BootOptions { memoryMB: number; network: NetworkConfig }
 export interface SpawnOptions { cols: number; rows: number; cwd: string; user?: string; command?: string[] }
@@ -45,6 +48,12 @@ export type FromWorker =
   | { type: "tty-open"; key: number; pid: number }
   | { type: "tty-data"; key: number; data: Uint8Array }
   | { type: "tty-exit"; key: number; info: ExitInfo }
-  | { type: "serial"; data: Uint8Array };
+  | { type: "serial"; data: Uint8Array }
+  | { type: "guest-event"; event: GuestEvent };
 
-export type { FileEntry };
+/** Messages Linux sends on its own: listening ports, `ricedos` commands. */
+export type GuestEvent =
+  | { type: "ports"; ports: GuestPort[] }
+  | { type: "cli"; id: number; uid: number; request: { cmd: string; cwd: string; args: string[]; stdin?: string } };
+
+export type { FileEntry, NetStatus, GuestPort, GuestRequest, GuestResponse };

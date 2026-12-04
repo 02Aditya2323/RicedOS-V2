@@ -5,6 +5,7 @@ import { FsError, isLivePath, parentPath, sha256Hex, TRANSFER_LIMIT, type FileEn
 import { archiveFolder, restoreArchive } from "./tar";
 import { deleteDatabase, staleJournals } from "./journal";
 import type { BootOptions, Diagnostics, GitStatus, GuestProcess, SystemInfo, TextFile } from "./protocol";
+import { encodeRequest, ResponseParser, type GuestRequest, type GuestResponse } from "./http";
 
 const USER = { name: "user", home: "/home/user", uid: 1000, gid: 1000 };
 const HOME_NOTES = "/home/user/ricedos-notes.txt";
@@ -36,6 +37,45 @@ export class MachineHost {
     await this.booting;
     return { root: this.machine.root!, agent: this.machine.agent! };
   }
+  // ---- Web servers inside Linux (previews) --------------------------------------------
+  /** One HTTP request to 127.0.0.1:<port> in the guest, over an agent TCP channel. */
+  async httpRequest(port: number, request: GuestRequest): Promise<GuestResponse> {
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid port.");
+    const { agent } = await this.ready();
+    if (agent.hello && agent.hello.native === false) throw new Error("Previews need the native guest agent.");
+    return new Promise((resolve, reject) => {
+      const session = agent.connect(port);
+      const parser = new ResponseParser(request.method);
+      let settled = false;
+      const finish = (error: Error | null, response?: GuestResponse) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        session.close();
+        if (error) reject(error);
+        else resolve(response!);
+      };
+      const timer = setTimeout(() => finish(new Error(`Port ${port} did not answer within 60 seconds.`)), 60_000);
+      session.onOpen = () => session.write(encodeRequest(port, request));
+      session.onData = (bytes) => {
+        try {
+          parser.push(bytes);
+          if (parser.complete) finish(null, parser.result());
+        } catch (error) { finish(error instanceof Error ? error : new Error(String(error))); }
+      };
+      session.onExit = (info) => {
+        if (info.error) finish(new Error(info.error));
+        else try { finish(null, parser.result()); } catch (error) { finish(error as Error); }
+      };
+    });
+  }
+  ports() { return this.machine.ports; }
+  /** Answer a `ricedos` command typed in Linux. */
+  async replyGuest(id: number, ok: boolean, text: string) {
+    const { agent } = await this.ready();
+    agent.reply(id, ok, text);
+  }
+
   private async request<T>(request: { op: string; [key: string]: unknown }, timeout?: number) {
     const { agent } = await this.ready();
     return agent.request<T>(request, timeout);
@@ -47,6 +87,7 @@ export class MachineHost {
       memoryMB: m.memoryMB, bootedAt: m.bootedAt, journal: { ...m.journal.status, name: m.journal.name },
       agentBytesIn: m.agent?.bytesIn ?? 0, agentBytesOut: m.agent?.bytesOut ?? 0, sessions: m.agent?.sessionCount ?? 0,
       dirtyBytes: m.root?.dirtyBytes() ?? 0, ninePReads: m.ninePReads, fetches: { ...m.fetches },
+      network: m.networkStatus,
     };
   }
 
@@ -129,6 +170,14 @@ export class MachineHost {
     if (root.exists(path)) throw new FsError("A file with this name already exists. Rename it first.");
     await this.localChange("structure", [path], () => root.write(path, bytes, { exclusive: true }));
   }
+  /** Create or overwrite a file with binary content (SQLite Studio saves). */
+  async saveBytes(path: string, bytes: Uint8Array) {
+    if (bytes.length > TRANSFER_LIMIT) throw new FsError("Files must be 256 MiB or smaller.");
+    if (isLivePath(path)) throw new FsError("Live kernel files are read-only here.");
+    const { root } = await this.ready();
+    const created = !root.exists(path);
+    await this.localChange(created ? "structure" : "content", [path], () => root.write(path, bytes));
+  }
   async download(path: string): Promise<Uint8Array> {
     const { root } = await this.ready();
     if (isLivePath(path)) return new TextEncoder().encode((await this.readFile(path)).text);
@@ -164,6 +213,12 @@ export class MachineHost {
   flushJournal() { return this.machine.journal.flush(); }
   staleJournals() { return staleJournals(this.machine.journal.name); }
   deleteJournal(name: string) { return deleteDatabase(name); }
+  exportMachine() { return this.machine.journal.exportMachine(); }
+  async importMachine(file: Blob) {
+    const result = await this.machine.journal.importMachine(file);
+    await this.machine.emulator?.stop().catch(() => undefined);
+    return result;
+  }
   async resetSystem() {
     const name = this.machine.journal.name;
     this.machine.journal.disable();

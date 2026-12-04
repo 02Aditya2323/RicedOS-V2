@@ -1,15 +1,43 @@
 // Boots the emulated PC: verified assets -> v86 -> Linux -> Debian on the shared
 // 9p root -> RicedOS guest agent. One machine per page.
 import { AgentClient, type AgentTransport } from "./agent";
-import { Journal } from "./journal";
+import { JOURNAL_KEY, Journal } from "./journal";
 import { RootFS, sha256Hex } from "./fs";
 import type { V86Emulator, V86Filesystem } from "./v86-internals";
+import { GuestNetwork, type FakeAdapter, type NetOptions, type NetStatus } from "./net";
 import guestManifest from "../guest/files.json";
 
 const guestSources = import.meta.glob("../guest/*", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 
 export type Phase = "idle" | "loading" | "booting" | "ready" | "failed";
-export interface NetworkConfig { mode: "off" | "fetch" | "wisp"; relayUrl: string; corsProxy: string }
+export interface GuestPort { port: number; pid: number; name: string }
+
+/** auto: the RicedOS server's own relay; relay: a Wisp relay URL; fetch: HTTP via fetch(); off. */
+export interface NetworkConfig { mode: "auto" | "relay" | "fetch" | "off"; relayUrl: string; corsProxy: string }
+
+const OFFLINE_STATUS: NetStatus = { mode: "off", state: "off", relay: "", address: "", error: "", bytesIn: 0, bytesOut: 0, connections: 0, dnsQueries: 0 };
+
+/** Turn the saved preference into concrete options, discovering this server's relay. */
+async function resolveNetwork(config: NetworkConfig): Promise<{ options: NetOptions; note: string }> {
+  if (config.mode === "off") return { options: { mode: "off" }, note: "" };
+  if (config.mode === "fetch") return { options: { mode: "fetch" }, note: "" };
+  if (config.mode === "relay" && config.relayUrl) return { options: { mode: "relay", relayUrl: config.relayUrl }, note: "" };
+  try {
+    const response = await fetch("/__ricedos/relay", { cache: "no-store", signal: AbortSignal.timeout(4000) });
+    const info = response.ok && /json/.test(response.headers.get("content-type") ?? "") ? await response.json() as {
+      protocol?: string; path?: string; resolver?: string; allowPrivate?: boolean; extensions?: string[];
+    } : null;
+    if (info?.protocol === "wisp" && info.path) {
+      const url = new URL(info.path, location.href);
+      url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+      return {
+        options: { mode: "relay", relayUrl: url.href, extended: !!info.extensions?.includes("connect-ack"), resolver: info.resolver, hostLoopback: !!info.allowPrivate },
+        note: "",
+      };
+    }
+  } catch { /* no relay here */ }
+  return { options: { mode: "off" }, note: "This server has no network relay. Run RicedOS with npm run dev, preview or serve, or set a relay URL." };
+}
 export interface MachineOptions { memoryMB: number; network: NetworkConfig }
 interface Asset { url: string; size: number; sha256: string }
 
@@ -34,13 +62,13 @@ function agentTransport(emulator: V86Emulator): AgentTransport {
 
 /** Files the desktop writes into the root before every boot (agent, init, sudo…). */
 export function guestFiles() {
-  return (guestManifest as { path: string; source: string; mode: string; encoding?: string }[]).flatMap((file) => {
+  return (guestManifest as { path: string; source: string; mode: string; encoding?: string; once?: boolean }[]).flatMap((file) => {
     const raw = guestSources[`../guest/${file.source}`];
     if (!raw) return [];
     const bytes = file.encoding === "base64"
       ? Uint8Array.from(atob(raw.replace(/\s+/g, "")), (c) => c.charCodeAt(0))
       : new TextEncoder().encode(raw);
-    return bytes.length ? [{ path: file.path, bytes, mode: parseInt(file.mode, 8) }] : [];
+    return bytes.length ? [{ path: file.path, bytes, mode: parseInt(file.mode, 8), once: !!file.once }] : [];
   });
 }
 async function inject(fs: V86Filesystem, files: ReturnType<typeof guestFiles>) {
@@ -52,6 +80,11 @@ async function inject(fs: V86Filesystem, files: ReturnType<typeof guestFiles>) {
     }
     const name = file.path.slice(file.path.lastIndexOf("/") + 1);
     let id = fs.Search(parent, name);
+    if (id >= 0 && file.once) {
+      // Configuration the user may edit: installed once, recognised by its RicedOS marker.
+      const current = await fs.Read(id, 0, fs.GetInode(id).size).catch(() => null);
+      if (current && new TextDecoder().decode(current).includes("RicedOS")) continue;
+    }
     if (id < 0) id = await fs.CreateBinaryFile(name, parent, file.bytes);
     else { await fs.ChangeSize(id, file.bytes.length); await fs.Write(id, 0, file.bytes.length, file.bytes); }
     const inode = fs.GetInode(id);
@@ -113,6 +146,17 @@ export class Machine extends EventTarget {
   private diskSince = 0;
   ninePReads = 0;
   ninePWrites = 0;
+  network: GuestNetwork | null = null;
+  /** TCP ports something in Linux listens on, pushed by the agent when they change. */
+  ports: GuestPort[] = [];
+  private networkTimer: ReturnType<typeof setTimeout> | null = null;
+
+  get networkStatus(): NetStatus { return this.network ? { ...this.network.status } : OFFLINE_STATUS; }
+  /** Byte counters change per packet; tell the desktop at most twice a second. */
+  private networkChanged() {
+    if (this.networkTimer) return;
+    this.networkTimer = setTimeout(() => { this.networkTimer = null; this.dispatchEvent(new Event("network")); }, 500);
+  }
 
   setStatus(status: string, phase: Phase = this.phase) {
     this.status = status;
@@ -136,6 +180,7 @@ export class Machine extends EventTarget {
 
   private async run(options: MachineOptions) {
     this.memoryMB = options.memoryMB;
+    const networkPlan = resolveNetwork(options.network);
     this.setStatus("Validating boot assets…", "loading");
     if (typeof WebAssembly === "undefined") throw new Error("This browser does not support WebAssembly.");
     const manifestResponse = await fetch("/boot-manifest.json", { signal: AbortSignal.timeout(30_000) });
@@ -170,11 +215,14 @@ export class Machine extends EventTarget {
     this.setStatus("Loading the v86 x86 emulator…");
     const [{ V86 }, module] = await Promise.all([import("v86"), WebAssembly.compile(wasm)]);
     const metadataUrl = URL.createObjectURL(new Blob([metadataText], { type: "application/json" }));
-    const net = options.network;
-    const netDevice = net.mode === "off" ? undefined : {
+    // The network card is always present: even offline, the desktop previews web servers
+    // running in Linux through it. v86's fetch adapter supplies the TCP/IP stack;
+    // GuestNetwork (net.ts) decides where traffic goes.
+    const network = await networkPlan;
+    const netDevice = {
       type: "virtio",
-      relay_url: net.mode === "fetch" ? "fetch" : net.relayUrl,
-      ...(net.corsProxy ? { cors_proxy: net.corsProxy } : {}),
+      relay_url: "fetch",
+      ...(network.options.mode === "fetch" && options.network.corsProxy ? { cors_proxy: options.network.corsProxy } : {}),
     };
     let finish!: (error?: Error) => void;
     const loaded = new Promise<void>((resolve, reject) => {
@@ -190,9 +238,9 @@ export class Machine extends EventTarget {
         bios: { buffer: bios }, vga_bios: { buffer: vgaBios },
         bzimage: { buffer: kernel }, initrd: { buffer: initrd },
         filesystem: { basefs: metadataUrl, baseurl: "/debian-9p/base/" },
-        cmdline: `console=ttyS0,115200 tsc=reliable mitigations=off random.trust_cpu=on panic=0 i8042.noaux i8042.nokbd 8250.nr_uarts=1 loglevel=6${netDevice ? " rise.net=1" : ""}`,
+        cmdline: "console=ttyS0,115200 tsc=reliable mitigations=off random.trust_cpu=on panic=0 i8042.noaux i8042.nokbd 8250.nr_uarts=1 loglevel=6",
         virtio_console: true,
-        ...(netDevice ? { net_device: netDevice } : {}),
+        net_device: netDevice,
         disable_speaker: true, disable_keyboard: true, disable_mouse: true, autostart: false,
       } as never) as unknown as V86Emulator);
       emulator.add_listener("serial0-output-byte", (byte: number) => this.serial(byte));
@@ -206,7 +254,13 @@ export class Machine extends EventTarget {
 
     const emulator = this.emulator!;
     fastYield(emulator); // Before run(): no tick is in flight yet.
+    if (emulator.network_adapter) {
+      this.network = new GuestNetwork(emulator.network_adapter as FakeAdapter, network.options, () => this.networkChanged());
+      if (network.note) this.network.status.error = network.note;
+    }
     const fs = emulator.fs9p;
+    // Before restore and injection: both read files through storage (base or journal).
+    this.wrapStorageReads(fs);
     this.setStatus("Restoring your workspace from this browser…");
     const restored = await this.journal.restore(fs, baseHash).catch((error) => {
       console.warn("Workspace restore failed; starting from the base image.", error);
@@ -221,12 +275,15 @@ export class Machine extends EventTarget {
       this.dispatchEvent(new CustomEvent("fschange", { detail: { kind, ids } }));
     });
     this.journal.start();
-    this.wrapStorageReads(fs);
 
     this.setStatus("Booting the Linux kernel…", "booting");
     const agent = (this.agent = new AgentClient(agentTransport(emulator)));
     agent.onHello = (_hello, restarted) => {
       if (restarted) this.dispatchEvent(new Event("agent-restart"));
+    };
+    agent.onEvent = (event) => {
+      if (event.type === "ports" && Array.isArray(event.ports)) this.ports = event.ports as GuestPort[];
+      this.dispatchEvent(new CustomEvent("guest-event", { detail: event }));
     };
     await emulator.run();
     // Booting keeps the emulated CPU saturated: its instruction rate is the 100 % reference.
@@ -299,6 +356,12 @@ export class Machine extends EventTarget {
     const load = storage.load_from_server.bind(storage);
     const inflight = new Map<string, Promise<Uint8Array>>();
     storage.load_from_server = async (sha: string, size: number) => {
+      if (sha.startsWith(JOURNAL_KEY)) {
+        // A saved file: its body is in IndexedDB, not on the server.
+        const bytes = await this.journal.body(sha);
+        await storage.cache(sha, bytes);
+        return bytes;
+      }
       const cached = this.bodies.get(sha);
       if (cached) {
         this.bodies.delete(sha);

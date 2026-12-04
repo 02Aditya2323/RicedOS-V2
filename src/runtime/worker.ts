@@ -21,8 +21,10 @@ const pushState = () => {
   queueMicrotask(() => { stateQueued = false; post({ type: "state", diagnostics: host.diagnostics() }); });
 };
 machine.addEventListener("status", pushState);
+machine.addEventListener("network", pushState);
 machine.journal.onStatus = pushState;
 machine.addEventListener("agent-restart", () => post({ type: "agent-restart" }));
+machine.addEventListener("guest-event", (event) => post({ type: "guest-event", event: (event as CustomEvent).detail }));
 let logBatch: string[] = [];
 machine.addEventListener("bootlog", (event) => {
   if (!logBatch.length) setTimeout(() => { post({ type: "bootlog", lines: logBatch }); logBatch = []; }, 50);

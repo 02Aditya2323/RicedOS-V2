@@ -8,10 +8,11 @@
 import type { IDisposable, Terminal } from "@xterm/xterm";
 import type { FileEntry } from "./runtime/fs";
 import type { JournalStatus } from "./runtime/journal";
-import type { NetworkConfig } from "./runtime/machine";
+import type { NetStatus } from "./runtime/net";
 import type {
-  Activity, Diagnostics, FromWorker, GitStatus, GuestProcess, SystemInfo, TextFile, ToWorker,
+  Activity, Diagnostics, FromWorker, GitStatus, GuestPort, GuestProcess, GuestRequest, GuestResponse, SystemInfo, TextFile, ToWorker,
 } from "./runtime/protocol";
+export type { GuestEvent, GuestPort } from "./runtime/protocol";
 import { requestPersistentStorage } from "./workspace/storage";
 import { readNetworkSettings } from "./workspace/network";
 import { safeLocalStorageGet } from "./idbMedia";
@@ -27,7 +28,7 @@ export interface GuestActivity {
   cpuBusyMs: number;
   diskBusyMs: number;
 }
-export interface GuestNetwork { enabled: boolean; mode: NetworkConfig["mode"]; address: string; error: string; relay: string }
+export type GuestNetwork = NetStatus;
 export type ShellState = "starting" | "running" | "exited" | "failed";
 
 export const MEMORY_KEY = "ricedos_memory_mb";
@@ -49,6 +50,7 @@ const INITIAL: Diagnostics = {
   journal: { restored: false, restoredAt: 0, lastSavedAt: 0, pending: false, savedBytes: 0, files: 0, error: "", name: "" },
   agentBytesIn: 0, agentBytesOut: 0, sessions: 0, dirtyBytes: 0, ninePReads: 0,
   fetches: { count: 0, bytes: 0, totalMs: 0, beforeReady: 0, cacheHits: 0, unique: 0 },
+  network: { mode: "off", state: "off", relay: "", address: "", error: "", bytesIn: 0, bytesOut: 0, connections: 0, dnsQueries: 0 },
 };
 
 export class LinuxRuntime extends EventTarget {
@@ -63,18 +65,16 @@ export class LinuxRuntime extends EventTarget {
   private state: Diagnostics = INITIAL;
   private bootLog: string[] = [];
   private activity: Activity = { cpuBusyMs: 0, diskBusyMs: 0, diskLatencyMs: null, diskBusy: false };
-  private network: GuestNetwork;
   private sessions = new Map<string, Session>();
   private byKey = new Map<number, Session>();
   private nextKey = 1;
   private active: string | null = null;
   private directoryCache = new Map<string, FileEntry[]>();
   private serialListeners = new Set<(bytes: Uint8Array) => void>();
+  private ports: GuestPort[] = [];
 
   constructor() {
     super();
-    const settings = readNetworkSettings();
-    this.network = { enabled: settings.mode !== "off", mode: settings.mode, address: settings.mode === "off" ? "" : "192.168.86.100", error: "", relay: settings.mode === "wisp" ? settings.relayUrl : settings.mode === "fetch" ? "browser fetch" : "" };
     if (typeof window !== "undefined") {
       // Write any pending Linux changes before the tab goes away.
       addEventListener("pagehide", () => void this.flushJournal().catch(() => undefined));
@@ -111,8 +111,13 @@ export class LinuxRuntime extends EventTarget {
         this.state = message.diagnostics;
         if (before.status !== this.state.status || before.phase !== this.state.phase) this.dispatchEvent(new Event("status"));
         if (JSON.stringify(before.journal) !== JSON.stringify(this.state.journal)) this.dispatchEvent(new Event("journal"));
+        if (JSON.stringify(before.network) !== JSON.stringify(this.state.network)) this.dispatchEvent(new Event("network"));
         return;
       }
+      case "guest-event":
+        if (message.event.type === "ports") this.ports = message.event.ports;
+        this.dispatchEvent(new CustomEvent("guest-event", { detail: message.event }));
+        return;
       case "bootlog":
         this.bootLog.push(...message.lines);
         if (this.bootLog.length > 2000) this.bootLog.splice(0, this.bootLog.length - 1500);
@@ -197,6 +202,10 @@ export class LinuxRuntime extends EventTarget {
   flushJournal() { return this.worker ? this.call<void>("flushJournal") : Promise.resolve(); }
   staleJournals() { return this.call<string[]>("staleJournals"); }
   deleteJournal(name: string) { return this.call<void>("deleteJournal", name); }
+  /** All Linux changes (files, settings, installed packages) as one .ricedos file. */
+  exportMachine() { return this.booted<Blob>("exportMachine"); }
+  /** Replace the saved changes with a machine file; reload afterwards. */
+  importMachine(file: Blob) { return this.booted<{ files: number; bytes: number; exportedAt: number }>("importMachine", file); }
 
   // ---- Activity and network ----------------------------------------------------------------
   getActivity(): GuestActivity {
@@ -205,7 +214,13 @@ export class LinuxRuntime extends EventTarget {
       processesCreated: 0, cpuBusyMs: this.activity.cpuBusyMs, diskBusyMs: this.activity.diskBusyMs,
     };
   }
-  getNetwork(): GuestNetwork { return { ...this.network }; }
+  getNetwork(): GuestNetwork { return { ...this.state.network }; }
+  /** TCP ports something in Linux listens on (pushed by the agent). */
+  getPorts(): GuestPort[] { return [...this.ports]; }
+  /** HTTP request to a web server running in Linux (used by the Preview window). */
+  guestHttp(port: number, request: GuestRequest) { return this.booted<GuestResponse>("httpRequest", port, request); }
+  /** Reply to a `ricedos …` command typed in Linux. */
+  replyGuest(id: number, ok: boolean, text: string) { return this.call<void>("replyGuest", id, ok, text); }
   systemInfo() { return this.booted<SystemInfo>("systemInfo"); }
   exec(argv: string[], options: { cwd?: string; input?: string; timeout?: number; user?: string } = {}) {
     return this.booted<{ status: number; stdout: string; stderr: string }>("exec", argv, options);
@@ -233,6 +248,8 @@ export class LinuxRuntime extends EventTarget {
   async download(path: string) {
     return new Blob([(await this.booted<Uint8Array>("download", path)) as Uint8Array<ArrayBuffer>]);
   }
+  /** Create or overwrite a file with these bytes. */
+  saveBytes(path: string, bytes: Uint8Array) { return this.booted<void>("saveBytes", path, bytes); }
   archiveDirectory(path: string) { return this.booted<Blob>("archiveDirectory", path); }
   restoreArchive(blob: Blob, label: string) { return this.booted<string>("restoreArchive", blob, label); }
 
