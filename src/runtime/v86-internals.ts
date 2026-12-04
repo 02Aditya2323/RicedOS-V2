@@ -58,6 +58,8 @@ export interface V86Bus { send(name: string, value: unknown): void }
 export interface VirtQueue { is_configured(): unknown; count_requests(): number }
 export interface V86Emulator {
   fs9p: V86Filesystem;
+  /** FetchNetworkAdapter instance; driven by src/runtime/net.ts. */
+  network_adapter?: unknown;
   bus: V86Bus;
   v86?: { cpu?: { devices?: { virtio_console?: { virtio?: { queues?: VirtQueue[] } } } } };
   add_listener(event: string, listener: (value: any) => void): void;
