@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest", "--headless", "--isolated"],
+      "env": {},
+      "disabled": false,
+      "autoApprove": ["browser_snapshot", "browser_console_messages", "browser_take_screenshot"]
+    }
+  }
+}
