@@ -1,0 +1,303 @@
+/* ==========================================================================
+   Haunted rice (Kiroween 2026).
+   Active while the accent is the Haunted pumpkin: App.tsx sets data-rice="haunted" on
+   .desktop-environment, LocalAuthGate adds .haunted to the login screen. Everything
+   here is scoped to those, so any other preset removes it. Only transform and opacity
+   animate. data-fx="performance" and prefers-reduced-motion switch the motion off.
+   ========================================================================== */
+
+[data-rice="haunted"] {
+  --ink-0: #07040c;
+  --ink-1: #0d0716;
+  --ink-2: #150b21;
+  --ink-3: #1e112e;
+  --line: rgba(255, 170, 110, 0.09);
+  --line-strong: rgba(255, 170, 110, 0.17);
+  --text: #f4e9ff;
+  --text-dim: #b9a7cf;
+  --text-faint: #7d6b95;
+  --ok: #b8f5a0;
+  --warn: #ffb347;
+  --bad: #ff5f6d;
+  --shell-glass: rgba(14, 8, 22, 0.74);
+  --haunt-flame: linear-gradient(90deg, #ff4d12, #ff7a18 55%, #ffb347);
+  --haunt-ember: #ff9a3c;
+}
+
+/* ---------- Moving layer over the wallpaper ------------------------------ */
+.haunted-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+.haunted-fog {
+  position: absolute;
+  left: -50%;
+  width: 200%;
+  height: 34%;
+  bottom: -4%;
+  background:
+    radial-gradient(40% 60% at 20% 60%, rgba(176, 154, 214, 0.16), transparent 70%),
+    radial-gradient(35% 55% at 55% 50%, rgba(150, 128, 196, 0.14), transparent 70%),
+    radial-gradient(30% 50% at 85% 65%, rgba(176, 154, 214, 0.12), transparent 70%);
+  animation: haunt-fog 46s linear infinite;
+  will-change: transform;
+}
+.haunted-fog.two {
+  bottom: 6%;
+  height: 26%;
+  opacity: 0.7;
+  animation-duration: 70s;
+  animation-direction: reverse;
+}
+.haunted-bat {
+  position: absolute;
+  left: 0;
+  color: #0a0612;
+  filter: drop-shadow(0 0 6px rgba(255, 140, 60, 0.18));
+  animation: haunt-bat linear infinite;
+  will-change: transform;
+}
+.haunted-bat svg {
+  display: block;
+  animation: haunt-flap 0.32s ease-in-out infinite alternate;
+  transform-origin: 50% 40%;
+}
+.haunted-ember {
+  position: absolute;
+  bottom: -2%;
+  border-radius: 50%;
+  background: var(--haunt-ember);
+  box-shadow: 0 0 8px 2px rgba(255, 140, 50, 0.55);
+  opacity: 0;
+  animation: haunt-ember linear infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes haunt-fog { to { transform: translateX(25%); } }
+@keyframes haunt-bat {
+  0% { transform: translate(-8vw, 0); }
+  25% { transform: translate(22vw, -3vh); }
+  50% { transform: translate(52vw, 2vh); }
+  75% { transform: translate(82vw, -2vh); }
+  100% { transform: translate(112vw, 1vh); }
+}
+@keyframes haunt-flap { to { transform: scaleY(0.45); } }
+@keyframes haunt-ember {
+  0% { transform: translate(0, 0); opacity: 0; }
+  12% { opacity: 0.9; }
+  70% { opacity: 0.5; }
+  100% { transform: translate(var(--drift), -62vh); opacity: 0; }
+}
+@keyframes haunt-flicker {
+  0%, 100% { opacity: 1; }
+  42% { opacity: 0.86; }
+  44% { opacity: 1; }
+  71% { opacity: 0.78; }
+  73% { opacity: 0.96; }
+}
+@keyframes haunt-glow {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(255, 122, 24, 0.22), 0 0 26px rgba(255, 122, 24, 0.22); }
+  50% { box-shadow: 0 0 0 1px rgba(255, 122, 24, 0.32), 0 0 40px rgba(255, 122, 24, 0.34); }
+}
+
+/* ---------- Top bar ------------------------------------------------------ */
+[data-rice="haunted"] .bar {
+  border-color: rgba(255, 140, 60, 0.16);
+  background:
+    linear-gradient(180deg, rgba(26, 12, 38, 0.72), rgba(12, 6, 20, 0.78));
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.4),
+    0 1px 0 rgba(255, 122, 24, 0.12),
+    inset 0 1px rgba(255, 200, 150, 0.06),
+    inset 0 -1px rgba(255, 122, 24, 0.22);
+}
+[data-rice="haunted"] .bar-logo {
+  color: #ffd9b0;
+}
+[data-rice="haunted"] .bar-logo svg {
+  color: var(--accent-color);
+  filter: drop-shadow(0 0 8px rgba(255, 122, 24, 0.7));
+  animation: haunt-flicker 3.8s steps(1) infinite;
+}
+[data-rice="haunted"] .bar-ws {
+  background: rgba(255, 122, 24, 0.06);
+}
+[data-rice="haunted"] .bar-ws button.current i {
+  background: var(--haunt-flame);
+  box-shadow: 0 0 12px rgba(255, 122, 24, 0.7);
+}
+[data-rice="haunted"] .bar-ws button.occupied i {
+  background: rgba(255, 200, 150, 0.5);
+}
+.bar-bat {
+  display: inline-flex;
+  color: var(--accent-color);
+  opacity: 0.85;
+  filter: drop-shadow(0 0 6px rgba(255, 122, 24, 0.6));
+  animation: haunt-bob 2.6s ease-in-out infinite;
+}
+@keyframes haunt-bob {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-2px) rotate(4deg); }
+}
+[data-rice="haunted"] .bar-time {
+  color: #ffe3c2;
+  text-shadow: 0 0 10px rgba(255, 122, 24, 0.45);
+}
+[data-rice="haunted"] .bar-avatar {
+  background: linear-gradient(135deg, #ff7a18, #8a2be2);
+  color: #fff;
+}
+
+/* ---------- Dock --------------------------------------------------------- */
+[data-rice="haunted"] .dock-shelf {
+  position: relative;
+  border-color: rgba(255, 140, 60, 0.18);
+  background: linear-gradient(180deg, rgba(28, 13, 40, 0.66), rgba(12, 6, 20, 0.8));
+  box-shadow:
+    0 16px 44px rgba(0, 0, 0, 0.55),
+    0 10px 40px -12px rgba(255, 122, 24, 0.45),
+    inset 0 1px rgba(255, 200, 150, 0.08);
+}
+/* A cobweb in the dock's top-left corner. */
+[data-rice="haunted"] .dock-shelf::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 46px;
+  height: 46px;
+  border-top-left-radius: 20px;
+  opacity: 0.5;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 46' fill='none' stroke='%23e9dcff' stroke-width='.8'%3E%3Cpath d='M0 0L46 18M0 0L34 34M0 0L18 46'/%3E%3Cpath d='M9 4Q8 8 4 9M18 7Q15 15 7 18M28 11Q22 22 11 28M38 15Q29 29 15 38'/%3E%3C/svg%3E") no-repeat;
+}
+[data-rice="haunted"] .dock-tile:hover .dock-art,
+[data-rice="haunted"] .dock-tile.focused .dock-art {
+  filter: drop-shadow(0 6px 14px rgba(255, 122, 24, 0.45));
+}
+[data-rice="haunted"] .dock-dots i.here {
+  background: #ffb347;
+  box-shadow: 0 0 6px #ff7a18;
+}
+
+/* ---------- Windows ------------------------------------------------------ */
+/* Window glass is tinted purple through --window-bg in App.tsx. */
+[data-rice="haunted"] .desktop-window.active-window {
+  border-color: rgba(255, 122, 24, 0.55);
+  animation: window-open 0.32s var(--ease-hypr) backwards, haunt-glow 5s ease-in-out 0.4s infinite;
+}
+
+/* ---------- Boot screen -------------------------------------------------- */
+[data-rice="haunted"] .boot-screen {
+  background:
+    radial-gradient(ellipse at 72% 18%, rgba(255, 200, 120, 0.18), transparent 40%),
+    radial-gradient(ellipse at 50% 100%, rgba(255, 122, 24, 0.16), transparent 60%),
+    linear-gradient(180deg, rgba(6, 3, 12, 0.94), rgba(20, 8, 32, 0.94));
+}
+[data-rice="haunted"] .boot-brand svg {
+  filter: drop-shadow(0 0 16px rgba(255, 122, 24, 0.8));
+  animation: haunt-flicker 3.2s steps(1) infinite;
+}
+[data-rice="haunted"] .boot-log {
+  border-color: rgba(255, 140, 60, 0.16);
+  background: rgba(10, 4, 16, 0.6);
+}
+[data-rice="haunted"] .boot-progress > div:not(.fail) {
+  background: var(--haunt-flame);
+  box-shadow: 0 0 14px rgba(255, 122, 24, 0.7);
+}
+.boot-whisper {
+  display: block;
+  margin-top: 6px;
+  color: #ffb98a;
+  font: 600 11px var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+/* ---------- Login screen ------------------------------------------------- */
+.login-screen.haunted {
+  background: #07040c;
+  color: #f4e9ff;
+}
+.login-screen.haunted .login-wallpaper {
+  background: url("/haunted.svg") center / cover no-repeat;
+  filter: saturate(1.05) brightness(0.72);
+}
+.login-screen.haunted .login-shade {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(10, 4, 18, 0.25), rgba(6, 3, 12, 0.82) 72%),
+    linear-gradient(180deg, rgba(8, 3, 14, 0.2), rgba(8, 3, 14, 0.55));
+  backdrop-filter: blur(3px);
+}
+.login-screen.haunted .haunted-layer { z-index: 1; }
+.login-screen.haunted .login-brand { color: #ffe3c2; }
+.login-screen.haunted .login-brand-mark {
+  border-color: rgba(255, 140, 60, 0.5);
+  background: rgba(60, 20, 10, 0.55);
+  color: #ff7a18;
+  box-shadow: 0 0 18px rgba(255, 122, 24, 0.35);
+}
+.login-screen.haunted .login-brand small { border-left-color: rgba(255, 200, 150, 0.3); color: #c9a98f; }
+.login-screen.haunted .login-card {
+  border-color: rgba(255, 140, 60, 0.28);
+  background: linear-gradient(150deg, rgba(34, 15, 48, 0.86), rgba(14, 6, 22, 0.92));
+  box-shadow:
+    0 30px 110px rgba(0, 0, 0, 0.7),
+    0 0 60px -10px rgba(255, 122, 24, 0.35),
+    inset 0 1px rgba(255, 200, 150, 0.14);
+}
+.login-screen.haunted .login-avatar {
+  border-color: rgba(255, 140, 60, 0.5);
+  background: radial-gradient(circle at 50% 40%, rgba(255, 150, 60, 0.28), rgba(40, 14, 8, 0.8));
+  color: #ff7a18;
+  box-shadow: 0 0 30px rgba(255, 122, 24, 0.45);
+}
+.login-screen.haunted .login-avatar svg { animation: haunt-flicker 3.6s steps(1) infinite; }
+.login-screen.haunted .login-eyebrow { color: #ffb347; }
+.login-screen.haunted .login-card h1 { color: #fff3e6; }
+.login-screen.haunted .login-description,
+.login-screen.haunted .login-footnote { color: #bfa9cf; }
+.login-screen.haunted .login-field { color: #e6d6f2; }
+.login-screen.haunted .login-field input {
+  border-color: rgba(185, 150, 215, 0.35);
+  background: rgba(12, 5, 20, 0.85);
+  color: #fbf3ff;
+}
+.login-screen.haunted .login-field input:focus {
+  border-color: #ff9a4a;
+  box-shadow: 0 0 0 3px rgba(255, 122, 24, 0.22);
+}
+.login-screen.haunted .login-field input::placeholder { color: #8a769f; }
+.login-screen.haunted .login-submit {
+  border-color: #ffb36b;
+  background: linear-gradient(135deg, #ff7a18, #d9480f);
+  box-shadow: 0 10px 30px rgba(255, 90, 20, 0.4);
+  color: #fff;
+}
+.login-screen.haunted .login-submit:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ff8f3a, #e8590c);
+}
+.login-screen.haunted .login-corner { color: rgba(255, 200, 150, 0.7); }
+.login-screen.haunted .login-corner span { color: #ff7a18; }
+
+/* ---------- Effects off where they would cost or bother ------------------ */
+[data-fx="performance"] .haunted-layer { display: none; }
+[data-fx="performance"][data-rice="haunted"] .desktop-window.active-window {
+  animation: window-open 0.32s var(--ease-hypr) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .haunted-layer,
+  .bar-bat,
+  [data-rice="haunted"] .bar-logo svg,
+  [data-rice="haunted"] .boot-brand svg,
+  .login-screen.haunted .login-avatar svg { animation: none !important; }
+  .haunted-bat, .haunted-ember, .haunted-fog { animation: none !important; }
+  .haunted-ember { display: none; }
+  [data-rice="haunted"] .desktop-window.active-window { animation: none; }
+}

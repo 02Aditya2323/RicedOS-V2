@@ -14,6 +14,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { AppIcon, RicedLogo } from "../AppIcon";
+import { BatGlyph, PumpkinMark } from "./HauntedLayer";
 import { useActivity, sparkPath } from "../../workspace/activity";
 import { useNotices, markAllRead } from "../../workspace/notifications";
 import { useGraphics, type GraphicsPreference } from "../../workspace/graphics";
@@ -27,6 +28,7 @@ const titleCase = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** One floating bar: launcher + workspaces · clock · system status + control center. */
 export function TopBar({
+  haunted = false,
   status,
   workspace,
   windows,
@@ -46,6 +48,7 @@ export function TopBar({
   onMonitor,
   username,
 }: {
+  haunted?: boolean;
   status: string;
   workspace: number;
   windows: WindowItem[];
@@ -95,7 +98,7 @@ export function TopBar({
       <div className="bar">
         <div className="bar-side">
           <button className="bar-logo" onClick={onLauncher} title={`Search apps, files and commands (${launcherHint})`}>
-            <RicedLogo size={19} />
+            {haunted ? <PumpkinMark size={20} /> : <RicedLogo size={19} />}
             <span>RicedOS</span>
           </button>
           <nav className="bar-ws" aria-label="Workspaces">
@@ -121,6 +124,7 @@ export function TopBar({
         </div>
 
         <button className="bar-clock" onClick={() => toggle("notices")} aria-expanded={panel === "notices"} title="Calendar and notifications">
+          {haunted && <span className="bar-bat" title="Happy Kiroween"><BatGlyph size={18} /></span>}
           <Clock />
         </button>
 

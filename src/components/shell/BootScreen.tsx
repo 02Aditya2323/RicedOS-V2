@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { RotateCw } from "lucide-react";
 import { RicedLogo } from "../AppIcon";
+import { PumpkinMark } from "./HauntedLayer";
 import { LinuxRuntime } from "../../LinuxRuntime";
 
 type Step = { label: string; stage: number };
@@ -23,7 +24,7 @@ const stageOf = (status: string) =>
 const kernelTime = /^\[\s*\d+\.\d+\]\s?/;
 
 /** A systemd-style boot log, with the real kernel console scrolling underneath. */
-export function BootScreen({ status, username }: { status: string; username: string }) {
+export function BootScreen({ status, username, haunted = false }: { status: string; username: string; haunted?: boolean }) {
   const failed = status.startsWith("Linux failed");
   const reached = useRef(0);
   reached.current = Math.max(reached.current, stageOf(status));
@@ -74,10 +75,11 @@ export function BootScreen({ status, username }: { status: string; username: str
     <div className={`boot-screen ${leaving ? "leaving" : ""}`} role="status" aria-live="polite">
       <div className="boot-card">
         <div className="boot-brand">
-          <RicedLogo size={36} className="boot-logo" />
+          {haunted ? <PumpkinMark size={40} className="boot-logo" /> : <RicedLogo size={36} className="boot-logo" />}
           <div>
             <strong>RicedOS</strong>
             <span>Linux on an emulated x86 PC · running in your browser</span>
+            {haunted && <small className="boot-whisper">Raising a real Linux kernel from the dead…</small>}
           </div>
         </div>
         <div className="boot-log">

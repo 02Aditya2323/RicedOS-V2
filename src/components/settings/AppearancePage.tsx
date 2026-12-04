@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import type { usePersonalization } from "../../workspace/usePersonalization";
 import { ACCENT_PRESETS, RICE_PRESETS } from "../../workspace/presets";
+import { HAUNTED_WALLPAPER, isHauntedAccent } from "../../workspace/haunted";
 import { detectGraphics, useGraphics, type GraphicsPreference } from "../../workspace/graphics";
 import { Group, Page, Row, Segmented, Slider } from "./ui";
 
@@ -25,6 +26,10 @@ export function AppearancePage({ model }: { model: ReturnType<typeof usePersonal
               setGlassOpacity(preset.opacity);
               setGlassBlur(preset.blur);
               setTermTextColor(preset.terminal);
+              if (isHauntedAccent(preset.accent)) {
+                model.setWallpaper(HAUNTED_WALLPAPER);
+                model.setWallpaperType("image");
+              }
             }}>
               <span className="st-rice-preview" style={{ ["--a" as string]: preset.accent, ["--o" as string]: String(0.35 + preset.opacity * 0.6) }}>
                 <i className="bar" /><i className="win" /><i className="win two" /><i className="dock" />

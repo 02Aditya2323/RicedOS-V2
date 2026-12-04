@@ -63,6 +63,9 @@ import { Overview } from "./components/shell/Overview";
 import { Toasts } from "./components/shell/Notifications";
 import { ContextMenu, type MenuEntry } from "./components/shell/ContextMenu";
 import { BootScreen } from "./components/shell/BootScreen";
+import { HauntedLayer } from "./components/shell/HauntedLayer";
+import { HAUNTED_WALLPAPER, isHauntedAccent } from "./workspace/haunted";
+import "./styles/haunted.css";
 import { useGraphics } from "./workspace/graphics";
 
 const HOME_NOTES = "/home/user/ricedos-notes.txt";
@@ -105,6 +108,18 @@ function App({
     videoRef,
     audioRef,
   } = personalization;
+  const haunted = isHauntedAccent(accentColor);
+  /** Apply a rice preset. The Haunted rice brings its own wallpaper. */
+  const applyRice = (preset: (typeof RICE_PRESETS)[number]) => {
+    setAccentColor(preset.accent);
+    setGlassOpacity(preset.opacity);
+    setGlassBlur(preset.blur);
+    setTermTextColor(preset.terminal);
+    if (isHauntedAccent(preset.accent)) {
+      personalization.setWallpaper(HAUNTED_WALLPAPER);
+      personalization.setWallpaperType("image");
+    }
+  };
 
   const graphics = useGraphics();
   const [status, setStatus] = useState(() => LinuxRuntime.getInstance().getStatus());
@@ -285,10 +300,7 @@ function App({
           const preset = RICE_PRESETS.find((p) => p.name.toLowerCase().replace(/[^a-z0-9]/g, "") === wanted)
             ?? RICE_PRESETS.find((p) => p.name.toLowerCase().replace(/[^a-z0-9]/g, "").startsWith(wanted));
           if (!preset) { reply(false, `No theme called "${args.join(" ")}". Run ricedos theme to list them.`); break; }
-          setAccentColor(preset.accent);
-          setGlassOpacity(preset.opacity);
-          setGlassBlur(preset.blur);
-          setTermTextColor(preset.terminal);
+          applyRice(preset);
           reply(true, `Applied ${preset.name}.`);
           break;
         }
@@ -427,7 +439,7 @@ function App({
     "--accent-glow": `${accentColor}55`,
     "--accent-soft": `${accentColor}22`,
     "--glass-blur": `${glassBlur}px`,
-    "--window-bg": `rgba(10, 13, 22, ${glassOpacity})`,
+    "--window-bg": haunted ? `rgba(18, 8, 28, ${glassOpacity})` : `rgba(10, 13, 22, ${glassOpacity})`,
     // Terminals keep a minimum tint so text stays readable on bright wallpapers.
     "--terminal-bg": `rgba(8, 11, 20, ${Math.max(glassOpacity, graphics.level === "quality" ? 0.22 : 0.42)})`,
   } as React.CSSProperties;
@@ -509,10 +521,7 @@ function App({
         tint: preset.accent,
         keywords: "theme preset colour",
         run: () => {
-          setAccentColor(preset.accent);
-          setGlassOpacity(preset.opacity);
-          setGlassBlur(preset.blur);
-          setTermTextColor(preset.terminal);
+          applyRice(preset);
           notify(`Applied ${preset.name}`, { tone: "success", duration: 2500 });
         },
       });
@@ -558,7 +567,7 @@ function App({
   ];
 
   return (
-    <div className="desktop-environment" style={themeStyles} data-fx={graphics.level}>
+    <div className="desktop-environment" style={themeStyles} data-fx={graphics.level} data-rice={haunted ? "haunted" : undefined}>
       <div
         className="desktop-wallpaper"
         style={{
@@ -596,8 +605,10 @@ function App({
       )}
       {bgmAudio && <audio ref={audioRef} key={bgmAudio} src={bgmAudio} autoPlay loop muted={isMuted} />}
       <div className="desktop-overlay" />
+      {haunted && graphics.level !== "performance" && <HauntedLayer />}
 
       <TopBar
+        haunted={haunted}
         status={status}
         workspace={desktop.workspace}
         windows={windows}
@@ -797,7 +808,7 @@ function App({
           </div>
         </div>
       )}
-      <BootScreen status={status} username={username} />
+      <BootScreen status={status} username={username} haunted={haunted} />
     </div>
   );
 }
